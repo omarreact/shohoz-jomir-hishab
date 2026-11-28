@@ -264,3 +264,101 @@ nav[aria-label="প্রধান নেভিগেশন"] a[aria-label$="—
 @media screen and (prefers-reduced-motion: reduce) {
   .landbd-service-workspace *, .landbd-admin-shell * { scroll-behavior: auto !important; }
 }
+
+/* ==========================================================================
+   LandBD 2027 — Bangla-first redesign layer (screen only; print/A4 untouched)
+   Principles: one job per screen, plain Bangla, readable type (≥16px body),
+   48px tap targets, visible trust and source notes, calm green + paddy-gold.
+   ========================================================================== */
+:root{
+  --paddy-gold:#B7791F;
+  --paddy-gold-soft:#FBF3E4;
+  --ink-strong:#0F1F17;
+  --ink-body:#2B3B33;
+  --ink-muted:#55655C;
+  --focus-ring:#0B5D3B;
+  --tap-min:3rem;
+  --type-display:clamp(2.6rem,4.6vw,4.25rem);
+  --type-h2:clamp(1.75rem,2.6vw,2.4rem);
+}
+@media screen{
+  /* Bangla conjuncts and vowel signs break apart under letter-spacing (the login
+     kickers rendered as "ল্যা ন্ড বি ডি" / "ফি রে যা ন"). Keep script spacing natural. */
+  body [class*="tracking-"]:not([lang="en"]),
+  body .uppercase:not([lang="en"]){letter-spacing:normal!important}
+  body .uppercase{text-transform:none}
+
+  /* Readability floor for Bangla UI copy outside generated documents. */
+  body :is(.text-\[10px\],.text-\[11px\]):not(#mouza-porcha-report *):not(.maplibregl-map *){font-size:.8125rem!important;line-height:1.35rem}
+  body .text-xs:not(#mouza-porcha-report *):not(.maplibregl-map *){font-size:.875rem;line-height:1.4rem}
+  main p{line-height:1.75}
+  :where(body){color:var(--ink-body)}
+  :where(h1,h2,h3,h4){color:var(--ink-strong)}
+  :where(a,button,input,select,textarea,[role="button"],[role="tab"]):focus-visible{
+    outline:3px solid var(--focus-ring)!important;outline-offset:2px;box-shadow:none
+  }
+
+  .landbd-hero{
+    background:
+      radial-gradient(circle at 88% 0%,rgba(183,121,31,.10),transparent 26rem),
+      radial-gradient(circle at 0% 0%,rgba(24,163,99,.09),transparent 28rem),
+      var(--canvas)
+  }
+  .landbd-eyebrow{
+    display:inline-flex;align-items:center;gap:.5rem;padding:.45rem .9rem;border-radius:999px;
+    background:var(--paddy-gold-soft);color:#7A4E0E;font-size:1rem;font-weight:700;
+    border:1px solid color-mix(in srgb,var(--paddy-gold) 28%,transparent)
+  }
+  .landbd-display{font-size:var(--type-display);line-height:1.18;font-weight:700}
+  .landbd-heading-2{font-size:var(--type-h2);line-height:1.3;font-weight:700}
+
+  .landbd-task-card{
+    position:relative;display:flex;align-items:flex-start;gap:1rem;padding:1.25rem 1.35rem;
+    border:1px solid var(--border-color);border-radius:1.1rem;background:#fff;color:inherit;
+    text-decoration:none;box-shadow:var(--shadow-sm);transition:border-color 160ms ease,box-shadow 160ms ease,transform 160ms ease
+  }
+  .landbd-task-card:hover{border-color:color-mix(in srgb,var(--primary) 40%,var(--border-color));box-shadow:var(--shadow-md);transform:translateY(-2px)}
+  .landbd-task-number{
+    position:absolute;top:.85rem;right:1rem;color:color-mix(in srgb,var(--primary) 30%,transparent);
+    font-size:1.5rem;font-weight:700;line-height:1
+  }
+  .landbd-task-icon{
+    display:flex;flex:0 0 auto;width:3.5rem;height:3.5rem;align-items:center;justify-content:center;
+    border-radius:1rem;background:var(--brand-green-faint);color:var(--primary);
+    border:1px solid color-mix(in srgb,var(--primary) 14%,transparent)
+  }
+  .landbd-task-icon-sm{width:2.75rem;height:2.75rem;border-radius:.8rem}
+
+  .landbd-trust-strip{
+    display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));
+    padding:1rem 1.25rem;border-radius:1rem;background:#fff;border:1px solid var(--border-color)
+  }
+  .landbd-trust-strip li{display:flex;align-items:flex-start;gap:.6rem;font-size:1rem;line-height:1.6;color:var(--ink-body)}
+  .landbd-trust-strip svg{flex:0 0 auto;margin-top:.15rem;color:var(--primary)}
+
+  .landbd-service-group{border:1px solid var(--border-color);border-radius:1.1rem;background:var(--canvas)}
+  .landbd-service-row{
+    display:flex;min-height:var(--tap-min);align-items:center;gap:.85rem;padding:.8rem .75rem;border-radius:.85rem;
+    color:inherit;text-decoration:none;transition:background-color 140ms ease
+  }
+  .landbd-service-row:hover{background:#fff}
+  .landbd-step-dot{
+    display:flex;flex:0 0 auto;width:2.5rem;height:2.5rem;align-items:center;justify-content:center;
+    border-radius:999px;background:var(--primary);color:#fff;font-size:1.15rem;font-weight:700
+  }
+  .landbd-compact-link{min-height:var(--tap-min);font-size:1rem;font-weight:700;padding:.75rem 1rem}
+  .landbd-action-chip{min-height:2.75rem;font-size:.95rem;font-weight:700;padding:.55rem .9rem}
+  .landbd-status-chip{font-size:.8rem}
+
+  /* Mobile service list: icon + name + one-line purpose, full-width 64px rows. */
+  .landbd-mobile-task{
+    display:flex;align-items:center;gap:.9rem;min-height:4.75rem;padding:.9rem 1rem;border-radius:1rem;
+    background:#fff;border:1px solid var(--border-color);color:inherit;text-decoration:none;box-shadow:var(--shadow-xs)
+  }
+  .landbd-mobile-task:active{background:var(--brand-green-faint)}
+  .landbd-mobile-hero-task{
+    display:flex;flex-direction:column;justify-content:space-between;gap:.75rem;min-height:8.5rem;padding:1rem;border-radius:1.1rem;
+    background:var(--primary);color:#fff;text-decoration:none;box-shadow:0 10px 24px rgba(11,93,59,.22)
+  }
+  .landbd-mobile-hero-task.is-light{background:#fff;color:var(--ink-strong);border:1px solid var(--border-color);box-shadow:var(--shadow-xs)}
+}

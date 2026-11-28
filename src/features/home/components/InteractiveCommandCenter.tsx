@@ -13,7 +13,6 @@ import {
   Ruler,
   Scale,
   Search,
-  ShieldCheck,
   Sparkles,
   type LucideIcon,
 } from "lucide-react";
@@ -158,12 +157,12 @@ export default function InteractiveCommandCenter() {
             aria-controls="landbd-command-results"
             aria-activedescendant={open && results[activeIndex] ? `landbd-command-${activeIndex}` : undefined}
             placeholder="খতিয়ান, মৌজা, দাগ, হিসাব বা গাইড খুঁজুন…"
-            className="h-14 w-full rounded-[14px] border border-[var(--border-color)] bg-white pl-12 pr-24 text-base font-semibold text-[var(--foreground)] shadow-[var(--shadow-xs)] outline-none transition focus:border-[var(--primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
+            className="h-16 w-full rounded-2xl border-2 border-[var(--border-color)] bg-white pl-12 pr-28 text-[18px] font-normal text-[var(--foreground)] shadow-[var(--shadow-xs)] outline-none transition focus:border-[var(--primary)] focus:ring-4 focus:ring-[color-mix(in_srgb,var(--primary)_14%,transparent)]"
           />
-          <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 items-center gap-1 rounded-lg border border-[var(--border-color)] bg-[var(--canvas)] px-2 py-1 text-[10px] font-extrabold text-[var(--muted-foreground)] sm:inline-flex">
-            <Sparkles size={12} />
-            ENTER
-          </span>
+          <button type="submit" className="absolute right-2 top-1/2 inline-flex min-h-11 -translate-y-1/2 items-center gap-1.5 rounded-xl bg-[var(--primary)] px-4 text-[16px] font-bold text-white">
+            <Sparkles size={15} aria-hidden="true" />
+            খুঁজুন
+          </button>
         </form>
 
         {open ? (
@@ -176,7 +175,7 @@ export default function InteractiveCommandCenter() {
                 {query ? "মিলেছে" : "জনপ্রিয় কাজ"}
               </p>
               <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[var(--muted-foreground)]">
-                ↑↓ নির্বাচন · Enter খুলুন
+                ↑↓ দিয়ে বাছুন · এন্টার চাপুন
               </span>
             </div>
             <div className="max-h-[21rem] overflow-y-auto p-2">
@@ -201,10 +200,10 @@ export default function InteractiveCommandCenter() {
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-2">
-                        <strong className="truncate text-sm">{item.label}</strong>
+                        <strong className="truncate text-[16px]">{item.label}</strong>
                         <span className="landbd-status-chip hidden sm:inline-flex">{item.group}</span>
                       </span>
-                      <span className="mt-0.5 block truncate text-xs text-[var(--muted-foreground)]">
+                      <span className="mt-0.5 block truncate text-[14px] text-[var(--muted-foreground)]">
                         {item.description}
                       </span>
                     </span>
@@ -240,13 +239,7 @@ export default function InteractiveCommandCenter() {
         })}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-xs font-semibold text-[var(--muted-foreground)]">
-        <span className="inline-flex items-center gap-1.5">
-          <ShieldCheck size={14} className="text-[var(--primary)]" />
-          উৎস ও যাচাই অবস্থা ফলাফলে দৃশ্যমান
-        </span>
-        <span>দাপ্তরিক সিদ্ধান্তের আগে সরকারি মূল নথি যাচাই করুন</span>
-      </div>
+
     </div>
   );
 }
