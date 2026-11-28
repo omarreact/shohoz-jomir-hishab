@@ -161,11 +161,10 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
           <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
             {isMutation ? "বিনামূল্যে নামজারি খতিয়ান অনুসন্ধান করুন" : "বিনামূল্যে অনলাইনে খতিয়ান অনুসন্ধান করুন"}
           </h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
+          <p className="mt-3 max-w-3xl text-[17px] leading-8 text-[var(--muted-foreground)] md:text-[18px]">
             {isMutation
               ? "বিভাগ, জেলা, উপজেলা, নামজারি ও মৌজা বেছে উপলভ্য খতিয়ান ব্রাউজ করুন।"
-              : "বিভাগ, জেলা, উপজেলা, খতিয়ানের ধরন ও মৌজা বেছে সরকারি DLRMS-এ প্রকাশিত সার্ভে খতিয়ান ব্রাউজ করুন। নামজারি/Mutation এবং QR/DCR যাচাই নিচের সরকারি verification অংশে আছে।"}
-            একটি search box থেকেই খতিয়ান, দাগ, মালিক বা অভিভাবক খুঁজে পাওয়া যাবে।
+              : "বিভাগ, জেলা, উপজেলা, খতিয়ানের ধরন ও মৌজা বেছে সরকারি ডিএলআরএমএস-এ প্রকাশিত খতিয়ান দেখুন। মৌজা বাছার পর একটি খোঁজার ঘরেই খতিয়ান নম্বর, দাগ, মালিক বা অভিভাবকের নাম লিখে খুঁজতে পারবেন। নামজারি ও কিউআর যাচাই নিচের অংশে আছে।"}
           </p>
         </div>
       </section>
