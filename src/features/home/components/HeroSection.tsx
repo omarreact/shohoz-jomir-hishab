@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, FileSearch, Landmark, Ruler, Scale, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, FileSearch, Landmark, LandPlot, Ruler, Scale, ShieldCheck, type LucideIcon } from "lucide-react";
 import InteractiveCommandCenter from "@/src/features/home/components/InteractiveCommandCenter";
 import { FEATURE_ROUTES } from "@/src/shared/config/feature-routes";
 
@@ -15,6 +15,13 @@ const PRIMARY_TASKS: PrimaryTask[] = [
     copy: "বিভাগ, জেলা, উপজেলা ও মৌজা বেছে সরকারি প্রকাশিত খতিয়ান দেখুন।",
     action: "অনুসন্ধান শুরু করুন",
     icon: FileSearch,
+  },
+  {
+    href: FEATURE_ROUTES.plotProfile,
+    title: "জমির প্রোফাইল দেখুন",
+    copy: "দাগ নম্বর দিয়ে খতিয়ানের মালিক-হিস্যা ও রাজউক ম্যাপের প্লট একসাথে।",
+    action: "প্রোফাইল খুলুন",
+    icon: LandPlot,
   },
   {
     href: FEATURE_ROUTES.landMeasurement,
@@ -54,12 +61,12 @@ export default function HeroSection() {
             </div>
           </div>
 
-          <div className="grid gap-4" aria-label="প্রধান কাজ">
+          <div className="grid gap-3" aria-label="প্রধান কাজ">
             {PRIMARY_TASKS.map((task, index) => {
               const Icon = task.icon;
               return (
                 <Link key={task.href} href={task.href} className="landbd-task-card group">
-                  <span className="landbd-task-number" aria-hidden="true">{["১", "২", "৩"][index]}</span>
+                  <span className="landbd-task-number" aria-hidden="true">{["১", "২", "৩", "৪"][index]}</span>
                   <span className="landbd-task-icon"><Icon size={26} aria-hidden="true" /></span>
                   <span className="min-w-0 flex-1">
                     <strong className="block text-[21px] leading-snug text-[var(--foreground)]">{task.title}</strong>

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Calculator, ChevronRight, Download, FileSearch, FileText, LayoutGrid, MapPinned, Ruler, Scale, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Calculator, ChevronRight, Download, FileSearch, FileText, LandPlot, LayoutGrid, MapPinned, Ruler, Scale, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LAND_SERVICES } from "@/src/shared/config/service-catalog";
 import { useAuth } from "@/src/modules/auth/hooks/useAuth";
 import { isStaffRole } from "@/src/modules/auth/roles";
@@ -12,6 +12,7 @@ const SERVICE_ICONS: Record<string, LucideIcon> = {
   "land-measurement": Ruler,
   faraez: Scale,
   "dlrms-khatian": FileSearch,
+  "plot-profile": LandPlot,
   "mouza-khatian-book": BookOpen,
   porcha: FileText,
   "geospatial-map": MapPinned,
@@ -28,6 +29,7 @@ const CATEGORY_COPY: Record<(typeof CATEGORY_ORDER)[number], string> = {
 const HERO_TASKS = [
   { id: "dlrms-khatian", title: "খতিয়ান খুঁজুন", copy: "মৌজা বেছে সরকারি খতিয়ান দেখুন", icon: FileSearch, light: false },
   { id: "land-measurement", title: "জমি মাপুন", copy: "শতাংশ, কাঠা, বিঘায় ফল", icon: Ruler, light: true },
+  { id: "plot-profile", title: "জমির প্রোফাইল", copy: "দাগ দিয়ে খতিয়ান + রাজউক ম্যাপের প্লট একসাথে", icon: LandPlot, light: true, wide: true },
 ] as const;
 
 /** Mobile service launcher: direct links, no redundant detail screen. */
@@ -76,7 +78,7 @@ export default function AllServicesWorkspace() {
               if (!service) return null;
               const Icon = task.icon;
               return (
-                <Link key={task.id} href={service.href} className={task.light ? "landbd-mobile-hero-task is-light" : "landbd-mobile-hero-task"}>
+                <Link key={task.id} href={service.href} className={`${task.light ? "landbd-mobile-hero-task is-light" : "landbd-mobile-hero-task"}${"wide" in task && task.wide ? " is-wide" : ""}`}>
                   <Icon size={28} aria-hidden="true" />
                   <span>
                     <strong className="block text-[19px] leading-snug">{task.title}</strong>

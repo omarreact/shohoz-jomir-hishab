@@ -4,7 +4,7 @@ import { LEGACY_ROUTE_REDIRECTS } from "../routing/route-registry";
 
 /** One source of navigation group/order for desktop, mobile and footer. */
 export const NAV_SECTIONS = [
-  { id: "records", label: "রেকর্ড", keys: ["records", "dlrmsKhatian", "surveyKhatian"] },
+  { id: "records", label: "রেকর্ড", keys: ["records", "dlrmsKhatian", "plotProfile", "surveyKhatian"] },
   { id: "calculations", label: "হিসাব", keys: ["landMeasurement", "inheritance"] },
   { id: "maps", label: "মানচিত্র", keys: ["landMap", "mouzaDownload", "mapQa"] },
   { id: "documents", label: "ডকুমেন্ট", keys: ["documents", "mouzaKhatianBook"] },
@@ -24,7 +24,7 @@ export const GLOBAL_NAVIGATION: readonly GlobalNavigationItem[] = [
     type: "dropdown",
     id: "survey-records",
     label: "সার্ভে খতিয়ান",
-    keys: ["dlrmsKhatian", "mouzaKhatianBook", "documents"],
+    keys: ["dlrmsKhatian", "plotProfile", "mouzaKhatianBook", "documents"],
   },
   {
     type: "dropdown",
@@ -38,7 +38,7 @@ export const GLOBAL_NAVIGATION: readonly GlobalNavigationItem[] = [
 
 /** Compact mobile sheet. Labels and destination paths resolve from feature routes. */
 export const MOBILE_MENU_KEYS = [
-  "dlrmsKhatian", "landMeasurement", "inheritance",
+  "dlrmsKhatian", "plotProfile", "landMeasurement", "inheritance",
   "mouzaDownload", "mouzaKhatianBook", "blog",
 ] as const satisfies readonly FeatureRouteKey[];
 

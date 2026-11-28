@@ -56,6 +56,16 @@ export const LAND_SERVICES: readonly LandService[] = [
     highlights: ["ধাপভিত্তিক অনুসন্ধান", "মালিক ও দাগের তথ্য", "প্রিন্টযোগ্য ফলাফল"],
   },
   {
+    id: "plot-profile",
+    label: "জমির প্রোফাইল",
+    englishLabel: "Plot Profile",
+    href: FEATURE_ROUTES.plotProfile,
+    category: "খতিয়ান",
+    summary: "দাগ নম্বর দিয়ে খতিয়ানের মালিক-হিস্যা ও রাজউক ম্যাপের প্লট একসাথে দেখুন।",
+    description: "মৌজা, জেএল ও দাগ নম্বর মিলিয়ে ডিএলআরএমএস খতিয়ানের তথ্য এবং রাজউক জিআইএস প্লটের সীমানা পাশাপাশি দেখায়, মিলের অবস্থাসহ।",
+    highlights: ["ম্যাপে প্লট হাইলাইট", "মালিক, হিস্যা ও শ্রেণি", "QR সহ পিডিএফ"],
+  },
+  {
     id: "survey-khatian",
     label: "সার্ভে খতিয়ান",
     englishLabel: "Survey Khatian",
