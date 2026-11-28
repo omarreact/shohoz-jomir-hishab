@@ -66,6 +66,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     defaultAccess: "public",
   },
   {
+    id: "/plot-profile",
+    name: "জমির প্রোফাইল",
+    description: "ডিএলআরএমএস খতিয়ান ও রাজউক প্লট জ্যামিতি মৌজা + জেএল + দাগ দিয়ে মিলিয়ে এক পেজে দেখায়।",
+    category: "খতিয়ান ও রেকর্ড",
+    defaultAccess: "public",
+  },
+  {
     id: "/survey-khatian",
     name: "সার্ভে খতিয়ান (পুরনো লিংক)",
     description: "/dlrms-khatian-এ রিডাইরেক্ট হওয়া পুরনো সার্ভে খতিয়ান রুট।",
