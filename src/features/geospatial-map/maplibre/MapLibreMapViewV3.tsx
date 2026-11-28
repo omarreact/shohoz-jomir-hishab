@@ -32,13 +32,15 @@ import type { RajukPlotFeature } from "@/src/types/rajuk-runtime";
 import { formatBanglaNumber } from "@/src/shared/i18n/bangla";
 import {
   FREE_IMAGERY_OPTIONS,
-  GOOGLE_EARTH_2003_URL,
+  GOOGLE_EARTH_URL,
   GOOGLE_EARTH_HISTORICAL_DOCS_URL,
   LAYERS,
   type LayerKey,
   type Tab,
 } from "./mapConstants";
 import { DAP_BOUNDS, type BasemapKey } from "./types";
+import WaybackDateSelector from "../wayback/WaybackDateSelector";
+import type { WaybackRelease } from "../wayback/waybackReleases";
 import {
   canToggleRasterLayer,
   defaultRasterLayerVisibility,
@@ -55,6 +57,8 @@ type Props = {
   vectorStatus: string;
   basemap: BasemapKey;
   setBasemap: (key: BasemapKey) => void;
+  waybackRelease: WaybackRelease;
+  setWaybackRelease: (release: WaybackRelease) => void;
   plotNo: string;
   setPlotNo: (value: string) => void;
   searching: boolean;
@@ -269,6 +273,8 @@ export default function MapLibreMapViewV3({
   vectorStatus,
   basemap,
   setBasemap,
+  waybackRelease,
+  setWaybackRelease,
   plotNo,
   setPlotNo,
   searching,
@@ -658,12 +664,14 @@ export default function MapLibreMapViewV3({
             <div className="space-y-3">
               {([
                 ["satellite", "সাম্প্রতিক স্যাটেলাইট", "Esri World Imagery · উৎসভেদে তারিখ ও resolution ভিন্ন"],
+                ["wayback", "ঐতিহাসিক (Wayback)", "Esri Wayback · পুরনো তারিখের উচ্চ-রেজোলিউশন স্যাটেলাইট ছবি"],
                 ["light", "রাস্তার মানচিত্র", "CARTO / OpenStreetMap"],
               ] as const).map(([key, label, detail]) => (
+                <div key={key} className="space-y-2">
                 <button
-                  key={key}
                   type="button"
                   aria-pressed={basemap === key}
+                  data-testid={`basemap-${key}`}
                   onClick={() => setBasemap(key)}
                   className={[
                     "w-full rounded-2xl border p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)]",
@@ -678,15 +686,34 @@ export default function MapLibreMapViewV3({
                   </span>
                   <span className="mt-2 block text-base leading-7 text-[var(--muted-foreground)]">{detail}</span>
                 </button>
+                {key === "wayback" && basemap === "wayback" ? (
+                  <WaybackDateSelector
+                    idPrefix="map-wayback"
+                    value={waybackRelease.releaseNumber}
+                    onChange={setWaybackRelease}
+                  />
+                ) : null}
+                </div>
               ))}
             </div>
           ) : tab === "history" ? (
             <div className="space-y-3">
               <div className="rounded-2xl border border-[var(--border-color)] bg-[var(--brand-green-faint)] p-4">
                 <p className="text-base leading-7 text-[var(--muted-foreground)]">
-                  Google Earth historical imagery archive-এ ২০০৩ বা অন্য বছর স্থানভেদে থাকতে পারে, কিন্তু Google Maps Platform কোনো supported historical raster-tile API দেয় না। LandBD তাই Google Earth tiles scrape করে না। নিচের ২০০৩ layer হলো NASA MODIS, Google Earth নয়।
+                  পুরনো তারিখের উচ্চ-রেজোলিউশন ছবির জন্য &ldquo;ঐতিহাসিক (Wayback)&rdquo; বেসম্যাপ ব্যবহার করুন। Google Earth-এর ঐতিহাসিক ছবি স্থানভেদে থাকতে পারে, কিন্তু Google Maps Platform কোনো supported historical raster-tile API দেয় না; LandBD তাই Google Earth tiles scrape করে না।
                 </p>
               </div>
+              <button
+                type="button"
+                data-testid="history-open-wayback"
+                onClick={() => {
+                  setBasemap("wayback");
+                  setTab("basemap");
+                }}
+                className="min-h-12 w-full rounded-xl bg-[var(--primary)] px-4 text-base font-bold text-white"
+              >
+                ঐতিহাসিক (Wayback) ছবি খুলুন
+              </button>
               {FREE_IMAGERY_OPTIONS.map((option) => (
                 <button
                   key={option.key}
@@ -708,7 +735,7 @@ export default function MapLibreMapViewV3({
                 </button>
               ))}
               <a
-                href={GOOGLE_EARTH_2003_URL}
+                href={GOOGLE_EARTH_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex min-h-12 items-center justify-between gap-3 rounded-xl border border-[var(--border-color)] bg-white px-4 text-base font-bold text-[var(--primary)]"

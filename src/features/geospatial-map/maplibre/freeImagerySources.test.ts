@@ -2,7 +2,6 @@ import {
   BASEMAP_SOURCE_DEFINITIONS,
   BASEMAP_SOURCE_IDS,
   BASEMAP_LAYER_IDS,
-  type BasemapKey,
 } from "./types";
 import { FREE_IMAGERY_OPTIONS, PUBLIC_BASEMAP_KEYS, PUBLIC_LAYER_OPACITY, ADVANCED_LAYER_OPACITY } from "./mapConstants";
 import { BASEMAP_RASTER_LAYERS, VECTOR_LAYER_STYLES } from "./layers";
@@ -16,21 +15,27 @@ describe("LandBD publicly usable imagery", () => {
     }
   });
 
-  it("offers NASA MODIS only as date-specific low resolution imagery", () => {
-    for (const year of [2003, 2010, 2020, 2025]) {
-      const key = `satellite${year}` as BasemapKey;
-      const raster = BASEMAP_SOURCE_DEFINITIONS[key];
-      expect(raster.tiles?.[0]).toContain(`/${year}-01-17/GoogleMapsCompatible_Level9/`);
-      expect(raster.maxzoom).toBe(9);
-      expect(FREE_IMAGERY_OPTIONS.find((item) => item.key === key)?.detail).toMatch(/দাগ/);
-    }
+  it("offers Esri Wayback with the release tile URL, attribution and a date-free default", () => {
+    const wayback = BASEMAP_SOURCE_DEFINITIONS.wayback;
+    expect(wayback.tiles?.[0]).toMatch(
+      /^https:\/\/wayback\.maptiles\.arcgis\.com\/arcgis\/rest\/services\/World_Imagery\/WMTS\/1\.0\.0\/default028mm\/MapServer\/tile\/\d+\/\{z\}\/\{y\}\/\{x\}$/,
+    );
+    expect(wayback.attribution).toContain("Esri, Maxar, Earthstar Geographics");
+    expect(PUBLIC_BASEMAP_KEYS).toContain("wayback");
+    expect(BASEMAP_LAYER_IDS.wayback).toBe("basemap-wayback-layer");
+    expect(BASEMAP_RASTER_LAYERS.wayback.source).toBe(BASEMAP_SOURCE_IDS.wayback);
+  });
+
+  it("registers no NASA satellite basemap keys", () => {
+    const keys = Object.keys(BASEMAP_SOURCE_DEFINITIONS).sort();
+    expect(keys).toEqual(["light", "osm", "satellite", "sentinel2016", "wayback"]);
   });
 
   it("limits EOxCloudless free commercial integration to 2016", () => {
     expect(BASEMAP_SOURCE_DEFINITIONS.sentinel2016.tiles?.[0]).toContain("/s2cloudless_3857/");
     expect(BASEMAP_SOURCE_DEFINITIONS.sentinel2016.attribution).toContain("EOxCloudless");
     expect(FREE_IMAGERY_OPTIONS.some((item) => item.key === "sentinel2016")).toBe(true);
-    expect(FREE_IMAGERY_OPTIONS).toHaveLength(5);
+    expect(FREE_IMAGERY_OPTIONS).toHaveLength(1);
   });
 
   it("keeps satellite imagery legible below RS/MS cadastral raster tiles", () => {
