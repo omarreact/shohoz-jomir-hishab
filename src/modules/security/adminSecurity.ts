@@ -1,4 +1,3 @@
-import { FieldValue } from "firebase-admin/firestore";
 import type { NextRequest } from "next/server";
 
 import type { ServerUser } from "@/src/modules/auth/serverAuth";
@@ -112,7 +111,10 @@ export async function recordAdminAudit(
   metadata?: Record<string, unknown>,
 ): Promise<void> {
   try {
+    // Lazy-load Firebase Admin: a static import pulls @google-cloud/firestore (protobufjs
+    // runtime codegen) into every route module, which workerd rejects at load time.
     const { db } = await import("@/src/modules/database/firebaseAdmin");
+    const { FieldValue } = await import("firebase-admin/firestore");
     await db.collection("adminAuditLog").add({
       actorId: actor.id,
       actorEmail: actor.email || null,
