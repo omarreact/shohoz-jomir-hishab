@@ -85,13 +85,13 @@ export default function OwnersCard({
                     <label className="text-base font-bold text-[var(--muted-foreground)] mb-1.5 block">
                       সম্পর্ক
                     </label>
-                    <div className="grid grid-cols-2 gap-2 min-[420px]:grid-cols-4" role="group" aria-label="সম্পর্ক">
+                    <div className="grid grid-cols-2 gap-2" role="group" aria-label="সম্পর্ক">
                       {(["পিতা", "মাতা", "স্বামী", "স্ত্রী"] as const).map(relation => (
                         <button key={relation} type="button" aria-pressed={owner.rType === relation}
                           onClick={() => onUpdateOwner(owner.id, "rType", relation as RelationTypeBn)}
                           className={owner.rType === relation
-                            ? "min-h-11 rounded-xl bg-[var(--primary)] px-1 text-xs font-bold text-white"
-                            : "min-h-11 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] px-1 text-xs font-bold text-[var(--foreground)]"}>
+                            ? "min-h-12 rounded-xl bg-[var(--primary)] px-2 text-[16px] font-bold text-white"
+                            : "min-h-12 rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] px-2 text-[16px] font-bold text-[var(--foreground)]"}>
                           {relation}
                         </button>
                       ))}

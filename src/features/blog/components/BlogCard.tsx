@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Clock, User } from "lucide-react";
+import { BookOpen, Clock, User } from "lucide-react";
 import { optimizeCloudinaryUrl } from "@/src/shared/utils";
 import { toPlainText } from "@/src/features/blog/sanitizeBlogText";
 
@@ -33,12 +33,15 @@ export default function BlogCard({ post, featured = false }: BlogCardProps) {
     >
       <Link href={href} className={`flex h-full w-full flex-1 flex-col no-underline ${featured ? "md:flex-row" : ""}`}>
         <div className={`relative w-full overflow-hidden ${featured ? "h-56 sm:h-64 md:h-auto md:w-1/2" : "h-48 sm:h-52"}`}>
+          <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(135deg,var(--brand-green-faint),var(--paddy-gold-soft))] text-[var(--primary)]" aria-hidden="true">
+            <BookOpen size={44} strokeWidth={1.5} className="opacity-60" />
+          </div>
           <div
-            className="h-full w-full bg-slate-100 bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03]"
+            className="relative h-full w-full bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03]"
             style={{ backgroundImage: `url(${optimizeCloudinaryUrl(post.coverImage, 600)})` }}
           />
           <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
-            <span className="rounded-full bg-[var(--brand-gold)] px-2.5 py-1 text-[10px] font-extrabold text-[var(--primary-foreground)] shadow-sm sm:px-3 sm:text-xs">
+            <span className="rounded-full bg-[var(--brand-gold)] px-3 py-1 text-[14px] font-bold text-[var(--primary-foreground)] shadow-sm">
               {post.category}
             </span>
           </div>
@@ -48,7 +51,7 @@ export default function BlogCard({ post, featured = false }: BlogCardProps) {
           <h3 className={`line-clamp-2 font-extrabold leading-snug text-[var(--foreground)] transition-colors group-hover:text-[var(--brand-gold-text)] ${featured ? "text-xl sm:text-2xl md:text-3xl" : "text-lg sm:text-xl"}`}>
             {post.title}
           </h3>
-          <p className={`mt-2 line-clamp-3 flex-1 leading-6 text-[var(--muted-foreground)] ${featured ? "text-sm sm:text-base" : "text-sm"}`}>
+          <p className={`mt-2 line-clamp-3 flex-1 leading-6 text-[var(--muted-foreground)] ${featured ? "text-[16px] sm:text-[17px]" : "text-[16px]"}`}>
             {excerpt}
           </p>
 

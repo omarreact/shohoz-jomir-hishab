@@ -42,6 +42,6 @@ describe("LandBD responsive navigation", () => {
     expect(desktop).toContain('canAccessAdmin ?');
     const tabs = source("src/shared/components/MobileFloatingNav.tsx");
     expect(tabs).toContain('label: "ম্যাপ"');
-    expect(mobileHeader).toContain('text-lg font-black leading-tight');
+    expect(mobileHeader).toContain('text-[19px] font-bold leading-tight');
   });
 });

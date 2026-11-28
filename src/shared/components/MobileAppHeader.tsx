@@ -35,15 +35,15 @@ export default function MobileAppHeader() {
         <Link
           href="/"
           aria-label="LandBD হোম"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[14px] bg-[var(--brand-gold)] text-[var(--primary-foreground)] no-underline shadow-sm"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--brand-gold)] text-[var(--primary-foreground)] no-underline shadow-sm"
         >
           {onMap ? <MapPinned size={21} /> : <Home size={21} />}
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="hidden truncate text-sm font-bold uppercase tracking-wide text-[var(--muted-foreground)] sm:block">
-            LANDBD · ভূমি সেবা
+          <p className="hidden truncate text-[14px] text-[var(--muted-foreground)] sm:block">
+            ল্যান্ডবিডি · ডিজিটাল ভূমি সেবা
           </p>
-          <p className="truncate text-lg font-black leading-tight text-[var(--foreground)]">{title}</p>
+          <p className="truncate text-[19px] font-bold leading-tight text-[var(--foreground)]">{title}</p>
         </div>
         <Link
           href={accountHref}
