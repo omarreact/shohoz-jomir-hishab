@@ -361,4 +361,6 @@ nav[aria-label="প্রধান নেভিগেশন"] a[aria-label$="—
     background:var(--primary);color:#fff;text-decoration:none;box-shadow:0 10px 24px rgba(11,93,59,.22)
   }
   .landbd-mobile-hero-task.is-light{background:#fff;color:var(--ink-strong);border:1px solid var(--border-color);box-shadow:var(--shadow-xs)}
+  .landbd-mobile-hero-task.is-wide{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:flex-start;gap:.9rem;min-height:0}
+  .landbd-mobile-hero-task.is-wide > svg{flex:0 0 auto}
 }

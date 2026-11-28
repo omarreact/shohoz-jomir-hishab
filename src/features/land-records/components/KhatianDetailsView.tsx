@@ -10,6 +10,7 @@ import {
   exportKhatianPdf,
   type KhatianPdfOrientation,
 } from "../lib/khatian-pdf-export";
+import { SourceBadge, StatusChip } from "@/src/shared/components/data-display";
 import PdfPreviewDialog, { type PdfPreviewDocument } from "@/src/shared/components/PdfPreviewDialog";
 import AuthoritativeKhatianDetailsView from "./AuthoritativeKhatianDetailsView";
 import FullKhatianSupplement from "./FullKhatianSupplement";
@@ -123,6 +124,14 @@ export default function KhatianDetailsView({
           <div>
             <p className="text-xs font-semibold text-[var(--muted-foreground)]">খতিয়ান নং</p>
             <h2 className="mt-1 text-4xl font-semibold leading-none text-[var(--foreground)]">{khatian.KHATIAN_NO || "—"}</h2>
+            <div className="mt-3 flex flex-wrap items-center gap-1.5" data-pdf-exclude="1">
+              <SourceBadge source="DLRMS" note="পাবলিক রেকর্ড" />
+              {resolvedFullKhatian ? (
+                <StatusChip size="sm" status={isIncomplete ? "partial" : "matched"} label={isIncomplete ? "আংশিক রেকর্ড" : "সম্পূর্ণ রেকর্ড"} />
+              ) : fullKhatianLoading ? (
+                <StatusChip size="sm" status="loading" label="পূর্ণ রেকর্ড আনা হচ্ছে…" />
+              ) : null}
+            </div>
           </div>
           <div className="inline-flex items-center gap-3 self-start rounded-full border border-[var(--border-color)] bg-[var(--secondary)] px-4 py-2">
             <span className="text-xs font-semibold text-[var(--muted-foreground)]">মোট জমি</span>
