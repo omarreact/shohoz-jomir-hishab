@@ -61,7 +61,7 @@ export default function MobileFloatingNav() {
                 ].join(" ")}
               >
                 <Icon size={21} strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
-                <span className="max-w-full truncate text-[10px] font-extrabold leading-4">{tab.label}</span>
+                <span className="max-w-full truncate text-[14px] font-bold leading-5">{tab.label}</span>
               </Link>
             );
           })}

@@ -6,6 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   BookOpen,
   Calculator,
+  LandPlot,
   ChevronDown,
   FileSearch,
   FileText,
@@ -130,11 +131,11 @@ export default function Navbar() {
             className="mr-1 flex min-w-0 shrink-0 items-center gap-2.5 no-underline"
           >
             <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold)] text-[var(--primary-foreground)] shadow-sm">
-              <Calculator size={21} aria-hidden="true" />
+              <LandPlot size={22} aria-hidden="true" />
             </span>
             <span className="min-w-0">
-              <span lang="en" className="block truncate text-xl font-black leading-none tracking-tight">{SITE_CONFIG.shortName}</span>
-              <span className="hidden truncate text-sm font-semibold leading-tight text-[var(--muted-foreground)] 2xl:block">ডিজিটাল ভূমি সেবা</span>
+              <span className="block truncate text-[21px] font-bold leading-tight" data-bangla-ignore="true">ল্যান্ডবিডি</span>
+              <span className="hidden truncate text-[14px] leading-tight text-[var(--muted-foreground)] xl:block">ডিজিটাল ভূমি সেবা</span>
             </span>
           </Link>
 
