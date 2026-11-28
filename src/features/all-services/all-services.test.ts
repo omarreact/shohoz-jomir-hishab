@@ -5,7 +5,7 @@ import path from "node:path";
 
 describe("all services catalogue", () => {
   it("keeps every requested service unique and connected to a declared route", () => {
-    expect(LAND_SERVICES).toHaveLength(10);
+    expect(LAND_SERVICES).toHaveLength(11);
     expect(new Set(LAND_SERVICES.map((service) => service.id)).size).toBe(LAND_SERVICES.length);
     expect(new Set(LAND_SERVICES.map((service) => service.href)).size).toBe(LAND_SERVICES.length);
     for (const service of LAND_SERVICES) {
