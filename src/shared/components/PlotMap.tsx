@@ -4,6 +4,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { RajukPlotFeature } from "@/src/types/rajuk-runtime";
 import { FREE_IMAGERY_OPTIONS } from "@/src/features/geospatial-map/maplibre/mapConstants";
 import { BASEMAP_SOURCE_DEFINITIONS, type BasemapKey } from "@/src/features/geospatial-map/maplibre/types";
+import WaybackDateSelector from "@/src/features/geospatial-map/wayback/WaybackDateSelector";
+import {
+  DEFAULT_WAYBACK_RELEASE,
+  WAYBACK_MAX_NATIVE_ZOOM,
+  waybackAttribution,
+  waybackTileUrl,
+  type WaybackRelease,
+} from "@/src/features/geospatial-map/wayback/waybackReleases";
 
 type BaseLayer = "street" | BasemapKey;
 
@@ -61,6 +69,7 @@ export default function PlotMap({
   const leafletRef = useRef<any>(null);
   const layersRef = useRef<Record<string, any>>({});
   const [base, setBase] = useState<BaseLayer>("satellite");
+  const [waybackRelease, setWaybackRelease] = useState<WaybackRelease>(DEFAULT_WAYBACK_RELEASE);
   const [showRs, setShowRs] = useState(true);
   const [showMs, setShowMs] = useState(true);
   const [ready, setReady] = useState(false);
@@ -103,6 +112,11 @@ export default function PlotMap({
           })];
         }),
       );
+      const wayback = L.tileLayer(waybackTileUrl(DEFAULT_WAYBACK_RELEASE.releaseNumber), {
+        attribution: waybackAttribution(DEFAULT_WAYBACK_RELEASE),
+        maxNativeZoom: WAYBACK_MAX_NATIVE_ZOOM,
+        maxZoom: 21,
+      });
       const rsOverlay = L.tileLayer("/api/rajuk/tile/rs/{z}/{y}/{x}", {
         attribution: "&copy; RAJUK RS",
         maxZoom: 21,
@@ -125,6 +139,7 @@ export default function PlotMap({
       layersRef.current = {
         street,
         satellite,
+        wayback,
         ...historicalLayers,
         rsOverlay,
         msOverlay,
@@ -151,14 +166,29 @@ export default function PlotMap({
   useEffect(() => {
     const map = leafletRef.current;
     if (!map || !ready) return;
-    const baseKeys: BaseLayer[] = ["street", "satellite", ...FREE_IMAGERY_OPTIONS.map((option) => option.key)];
+    const baseKeys: BaseLayer[] = ["street", "satellite", "wayback", ...FREE_IMAGERY_OPTIONS.map((option) => option.key)];
     for (const key of baseKeys) {
       const layer = layersRef.current[key];
       if (!layer) continue;
-      if (key === base && !map.hasLayer(layer)) layer.addTo(map);
+      if (key === base && !map.hasLayer(layer)) {
+        layer.addTo(map);
+        // Keep basemaps beneath the RAJUK RS/MS overlays.
+        layer.bringToBack?.();
+      }
       if (key !== base && map.hasLayer(layer)) map.removeLayer(layer);
     }
   }, [base, ready]);
+
+  // Changing the Wayback date swaps the tile URL on the same Leaflet layer.
+  useEffect(() => {
+    const wayback = layersRef.current.wayback;
+    if (!wayback || !ready) return;
+    const url = waybackTileUrl(waybackRelease.releaseNumber);
+    if (wayback._url === url) return;
+    wayback.setUrl(url);
+    wayback.options.attribution = waybackAttribution(waybackRelease);
+    leafletRef.current?.attributionControl?._update?.();
+  }, [waybackRelease, ready]);
 
   useEffect(() => {
     const map = leafletRef.current;
@@ -244,10 +274,11 @@ export default function PlotMap({
         <div className="flex max-w-full items-center gap-1 overflow-x-auto rounded-2xl border border-[#e2e8df] bg-[#f5f7f2] p-1 text-[11px] font-bold">
           {([
             {key:"satellite" as const,label:"স্যাটেলাইট"},
+            {key:"wayback" as const,label:"ঐতিহাসিক (Wayback)"},
             {key:"street" as const,label:"রাস্তা"},
             ...FREE_IMAGERY_OPTIONS.map((option)=>({key:option.key,label:option.label})),
           ]).map((option)=>(
-            <button key={option.key} type="button" aria-pressed={base===option.key} onClick={()=>setBase(option.key)}
+            <button key={option.key} type="button" data-testid={`plot-basemap-${option.key}`} aria-pressed={base===option.key} onClick={()=>setBase(option.key)}
               className={["min-h-10 shrink-0 rounded-xl px-3 transition",base===option.key?"bg-[#1d5960] text-white":"text-[#5e766e] hover:bg-white"].join(" ")}>
               {option.label}
             </button>
@@ -280,13 +311,20 @@ export default function PlotMap({
           </a>
         )}
       </div>
+      {base === "wayback" ? (
+        <WaybackDateSelector
+          idPrefix="plot-wayback"
+          value={waybackRelease.releaseNumber}
+          onChange={setWaybackRelease}
+        />
+      ) : null}
       <div
         ref={mapRef}
         className="h-[350px] w-full overflow-hidden rounded-2xl border border-[#cfded2] bg-[#e6eee8] md:h-[440px]"
         aria-label="Plot boundaries map"
       />
       <p className="text-[11px] leading-5 text-[#697f76]">
-        RS/MS দাগ RAJUK ফিচার সার্ভিস থেকে; ঐতিহাসিক MODIS খুব কম বিস্তারিত দেয়। উপরে জরিপ স্তর চালু/বন্ধ করুন। মূল জরিপ নথি যাচাই করুন।
+        RS/MS দাগ RAJUK ফিচার সার্ভিস থেকে; &ldquo;ঐতিহাসিক (Wayback)&rdquo; বেসম্যাপে তারিখ বেছে পুরনো স্যাটেলাইট ছবি দেখা যায়। উপরে জরিপ স্তর চালু/বন্ধ করুন। মূল জরিপ নথি যাচাই করুন।
       </p>
     </div>
   );
