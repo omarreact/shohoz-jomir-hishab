@@ -28,6 +28,6 @@ The local QA server raises `PROXY_RATE_LIMIT_MAX` to 10000 only for the ephemera
 
 
 ## Historical imagery acceptance
-The browser suite switches among the configured EOxCloudless 2016 and NASA MODIS historical choices and checks selected state. A separate read-only provider smoke requests one Bangladesh sample tile from EOX and each configured NASA date (2003, 2010, 2020, 2025), requiring a successful image response. The provider check retries transient network failures but fails the release gate when a configured source is unavailable.
+The browser suite selects Esri Wayback dates on both `/geospatial-map` and `/plot-profile` (`tests/e2e/landbd-wayback.spec.mjs`) and checks that Wayback tile requests succeed. A separate read-only provider smoke (`scripts/qa/free-imagery-provider-smoke.mjs`) requests one Bangladesh tile from EOX and Dhaka z15–17 tiles for several Wayback releases, requiring HTTP 200 and an image response. The provider check retries transient network failures but fails the release gate when a configured source is unavailable.
 
 This verifies UI switching and provider reachability only. It does not certify imagery as cadastral evidence; the existing resolution and licensing warnings remain authoritative.

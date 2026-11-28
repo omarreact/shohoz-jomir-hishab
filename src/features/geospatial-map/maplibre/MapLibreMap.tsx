@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as maplibregl from "maplibre-gl";
 import { configureMapLibreWorker } from "./configureMapLibreWorker";
-import type { Map as MapLibreInstance } from "maplibre-gl";
+import type { Map as MapLibreInstance, RasterTileSource } from "maplibre-gl";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { RajukPlotFeature } from "@/src/types/rajuk-runtime";
 import { useAuth } from "@/src/modules/auth/hooks/useAuth";
@@ -26,6 +26,7 @@ import {
   RASTER_SOURCES,
   VECTOR_LAYERS,
   VECTOR_SOURCES,
+  waybackSourceDefinition,
   type BasemapKey,
   type MapRasterKey,
 } from "./types";
@@ -47,6 +48,11 @@ import {
   type LayerKey,
   type Tab,
 } from "./mapConstants";
+import {
+  DEFAULT_WAYBACK_RELEASE,
+  waybackTileUrl,
+  type WaybackRelease,
+} from "../wayback/waybackReleases";
 import MapLibreMapView from "./MapLibreMapView";
 import type { PlotSearchOptions } from "./RajukPlotFinder";
 import { bindMapViewport } from "./mapViewport";
@@ -128,6 +134,7 @@ export default function MapLibreMap() {
   const [showRsBoundary, setShowRsBoundary] = useState(true);
   const [showMsBoundary, setShowMsBoundary] = useState(true);
   const [basemap, setBasemap] = useState<BasemapKey>("satellite");
+  const [waybackRelease, setWaybackRelease] = useState<WaybackRelease>(DEFAULT_WAYBACK_RELEASE);
   const [plotNo, setPlotNo] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<RajukPlotFeature[]>([]);
@@ -436,7 +443,10 @@ export default function MapLibreMap() {
     const sourceId = BASEMAP_SOURCE_IDS[basemap];
     const layerId = BASEMAP_LAYER_IDS[basemap];
     if (!map.getSource(sourceId)) {
-      map.addSource(sourceId, BASEMAP_SOURCE_DEFINITIONS[basemap]);
+      map.addSource(
+        sourceId,
+        basemap === "wayback" ? waybackSourceDefinition(waybackRelease) : BASEMAP_SOURCE_DEFINITIONS[basemap],
+      );
     }
     if (!map.getLayer(layerId)) {
       const beforeId = map.getLayer(RASTER_LAYERS.dap)
@@ -460,7 +470,20 @@ export default function MapLibreMap() {
     });
     // Historical sources are registered lazily. Selected parcel, zoom, bearing
     // and RS/MS overlays stay untouched during basemap/year changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- release changes are handled by the effect below
   }, [basemap, mapReady]);
+
+  // Changing the Wayback date swaps the tile URL on the existing source in place:
+  // no map reload, and the layer keeps its position beneath the RAJUK overlays.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const source = map.getSource(BASEMAP_SOURCE_IDS.wayback) as RasterTileSource | undefined;
+    if (!source || typeof source.setTiles !== "function") return;
+    const url = waybackTileUrl(waybackRelease.releaseNumber);
+    if (source.tiles?.[0] === url) return;
+    source.setTiles([url]);
+  }, [waybackRelease, mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -594,6 +617,8 @@ export default function MapLibreMap() {
       vectorStatus={vectorStatus}
       basemap={basemap}
       setBasemap={setBasemap}
+      waybackRelease={waybackRelease}
+      setWaybackRelease={setWaybackRelease}
       plotNo={plotNo}
       setPlotNo={setPlotNo}
       searching={searching}
