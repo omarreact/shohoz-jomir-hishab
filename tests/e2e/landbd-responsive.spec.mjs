@@ -74,7 +74,7 @@ test.describe("LandBD responsive navigation", () => {
     const search = page.locator("#landbd-mobile-service-search");
     await expect(search).toBeVisible();
     const launcher = page.locator('section[aria-labelledby="landbd-mobile-services-title"]');
-    await expect(launcher.locator('a[href="/dlrms-khatian"]')).toBeVisible();
+    await expect(launcher.locator('a[href="/dlrms-khatian"]').first()).toBeVisible();
     await search.fill("ফরায়েজ");
     await expect(launcher.locator('a[href="/faraez"]')).toBeVisible();
     await expect(launcher.locator('a[href="/dlrms-khatian"]')).toHaveCount(0);
