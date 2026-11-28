@@ -1,0 +1,32 @@
+{
+  "3692": {
+    "itemTitle": "World Imagery (Wayback 2026-11-18)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/3692/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2026_R11"
+  },
+  "3026": {
+    "itemTitle": "World Imagery (Wayback 2014-07-02)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/3026/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2014_R10"
+  },
+  "11334": {
+    "itemTitle": "World Imagery (Wayback 2018-06-27)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/11334/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2018_R09"
+  },
+  "13240": {
+    "itemTitle": "World Imagery (Wayback 2016-07-06)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/13240/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2016_R12"
+  },
+  "18289": {
+    "itemTitle": "World Imagery (Wayback 2020-07-01)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/18289/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2020_R09"
+  },
+  "4905": {
+    "itemTitle": "World Imagery (Wayback 2022-06-29)",
+    "itemURL": "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/4905/{level}/{row}/{col}",
+    "layerIdentifier": "WB_2022_R08"
+  }
+}
