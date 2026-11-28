@@ -4,8 +4,15 @@ import type {
   RasterSourceSpecification,
   SourceSpecification,
 } from "maplibre-gl";
+import {
+  DEFAULT_WAYBACK_RELEASE,
+  WAYBACK_MAX_NATIVE_ZOOM,
+  waybackAttribution,
+  waybackTileUrl,
+  type WaybackRelease,
+} from "../wayback/waybackReleases";
 
-export type BasemapKey = "osm" | "light" | "satellite" | "sentinel2016" | "satellite2003" | "satellite2010" | "satellite2020" | "satellite2025";
+export type BasemapKey = "osm" | "light" | "satellite" | "sentinel2016" | "wayback";
 export type MapRasterKey = "dap" | "rs" | "ms" | "flood" | "boundary" | "transport";
 export type VectorKey = "rsBoundary" | "msBoundary" | "selectedPlot" | "location" | "accuracy" | "rsPlotLabels" | "msPlotLabels";
 
@@ -17,10 +24,7 @@ export const RASTER_SOURCES = {
   basemapLight: "basemap-light",
   basemapSatellite: "basemap-satellite",
   basemapSentinel2016: "basemap-sentinel-2016",
-  basemapSatellite2003: "basemap-satellite-2003",
-  basemapSatellite2010: "basemap-satellite-2010",
-  basemapSatellite2020: "basemap-satellite-2020",
-  basemapSatellite2025: "basemap-satellite-2025",
+  basemapWayback: "basemap-wayback",
   dap: "raster-dap",
   rs: "raster-rs",
   ms: "raster-ms",
@@ -42,10 +46,7 @@ export const RASTER_LAYERS = {
   basemapLight: "basemap-light-layer",
   basemapSatellite: "basemap-satellite-layer",
   basemapSentinel2016: "basemap-sentinel-2016-layer",
-  basemapSatellite2003: "basemap-satellite-2003-layer",
-  basemapSatellite2010: "basemap-satellite-2010-layer",
-  basemapSatellite2020: "basemap-satellite-2020-layer",
-  basemapSatellite2025: "basemap-satellite-2025-layer",
+  basemapWayback: "basemap-wayback-layer",
   dap: "raster-dap-layer",
   rs: "raster-rs-layer",
   ms: "raster-ms-layer",
@@ -60,10 +61,7 @@ export const BASEMAP_SOURCE_IDS: Record<BasemapKey, string> = {
   light: RASTER_SOURCES.basemapLight,
   satellite: RASTER_SOURCES.basemapSatellite,
   sentinel2016: RASTER_SOURCES.basemapSentinel2016,
-  satellite2003: RASTER_SOURCES.basemapSatellite2003,
-  satellite2010: RASTER_SOURCES.basemapSatellite2010,
-  satellite2020: RASTER_SOURCES.basemapSatellite2020,
-  satellite2025: RASTER_SOURCES.basemapSatellite2025,
+  wayback: RASTER_SOURCES.basemapWayback,
 };
 
 export const BASEMAP_LAYER_IDS: Record<BasemapKey, string> = {
@@ -71,10 +69,7 @@ export const BASEMAP_LAYER_IDS: Record<BasemapKey, string> = {
   light: RASTER_LAYERS.basemapLight,
   satellite: RASTER_LAYERS.basemapSatellite,
   sentinel2016: RASTER_LAYERS.basemapSentinel2016,
-  satellite2003: RASTER_LAYERS.basemapSatellite2003,
-  satellite2010: RASTER_LAYERS.basemapSatellite2010,
-  satellite2020: RASTER_LAYERS.basemapSatellite2020,
-  satellite2025: RASTER_LAYERS.basemapSatellite2025,
+  wayback: RASTER_LAYERS.basemapWayback,
 };
 
 export const VECTOR_LAYERS = {
@@ -128,6 +123,17 @@ export const GIS_TIMEOUT_MESSAGE = "নেটওয়ার্ক ধীরগ�
 const transparentTile =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
+/** Esri Wayback raster source for one release (swapped in place via setTiles when the date changes). */
+export function waybackSourceDefinition(release: WaybackRelease): RasterSourceSpecification {
+  return {
+    type: "raster",
+    tiles: [waybackTileUrl(release.releaseNumber)],
+    tileSize: 256,
+    attribution: waybackAttribution(release),
+    maxzoom: WAYBACK_MAX_NATIVE_ZOOM,
+  };
+}
+
 export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecification> = {
   osm: {
     type: "raster",
@@ -170,46 +176,7 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
     // CC BY 4.0; the later EOxCloudless free vintages are non-commercial only.
     maxzoom: 13,
   },
-  satellite2003: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2003-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2003-01-17",
-    maxzoom: 9,
-  },
-  satellite2010: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2010-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2010-01-17",
-    maxzoom: 9,
-  },
-  satellite2020: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2020-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2020-01-17",
-    maxzoom: 9,
-  },
-  satellite2025: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2025-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2025-01-17",
-    maxzoom: 9,
-  },
+  wayback: waybackSourceDefinition(DEFAULT_WAYBACK_RELEASE),
 };
 
 export const RAJUK_RASTER_SOURCE_DEFINITIONS: Record<MapRasterKey, RasterSourceSpecification> = {

@@ -70,16 +70,18 @@ describe("LandBD map-first GIS workspace", () => {
     expect(controller).toContain('(["satellite", "light"] as BasemapKey[])');
     expect(controller).toContain("if (!map.getSource(sourceId))");
     expect(controller).toContain("BASEMAP_SOURCE_DEFINITIONS[basemap]");
+    expect(controller).toContain("waybackSourceDefinition(waybackRelease)");
     expect(controller).toContain("Historical sources are registered lazily");
   });
 
-  it("labels historical imagery truthfully and never embeds Google Earth tiles", () => {
-    expect(constants).toContain("...([2003, 2010, 2020, 2025] as const).map");
-    expect(constants).toContain('label: `NASA MODIS · ${year}`');
-    expect(types).toContain("gibs.earthdata.nasa.gov");
-    expect(constants).toContain('GOOGLE_EARTH_2003_URL = "https://earth.google.com/web/"');
+  it("offers Esri Wayback beside satellite and never embeds Google Earth tiles", () => {
+    expect(constants).toContain('wayback: "ঐতিহাসিক (Wayback)"');
+    expect(types).toContain("waybackSourceDefinition(DEFAULT_WAYBACK_RELEASE)");
+    expect(view).toContain("WaybackDateSelector");
+    expect(view).toContain('["wayback", "ঐতিহাসিক (Wayback)"');
+    expect(controller).toContain("source.setTiles");
+    expect(constants).toContain('GOOGLE_EARTH_URL = "https://earth.google.com/web/"');
     expect(constants).toContain("developers.google.com/maps/documentation/earth/historical-imagery");
-    expect(view).toContain("নিচের ২০০৩ layer হলো NASA MODIS, Google Earth নয়");
     expect(view).not.toContain("earth.google.com/web/@");
   });
 
