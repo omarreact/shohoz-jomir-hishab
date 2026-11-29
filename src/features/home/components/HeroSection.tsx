@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight, FileSearch, Landmark, LandPlot, Ruler, Scale, ShieldCheck, type LucideIcon } from "lucide-react";
+import { useState } from "react";
+import { ArrowRight, FileSearch, Landmark, LandPlot, Ruler, Scale, ShieldCheck, MapPinned, Moon, Sun, type LucideIcon } from "lucide-react";
 import InteractiveCommandCenter from "@/src/features/home/components/InteractiveCommandCenter";
 import { FEATURE_ROUTES } from "@/src/shared/config/feature-routes";
 
@@ -40,28 +41,34 @@ const PRIMARY_TASKS: PrimaryTask[] = [
 ];
 
 export default function HeroSection() {
+  const [darkPreview, setDarkPreview] = useState(false);
   return (
-    <section className="landbd-hero relative overflow-visible border-b border-[var(--border-color)]" aria-labelledby="landbd-home-title">
-      <div className="relative mx-auto max-w-[1280px] px-6 pb-14 pt-12 lg:px-8 lg:pb-16 lg:pt-14">
-        <div className="grid gap-10 lg:grid-cols-[1.05fr_.95fr] lg:items-center">
+    <section className="landbd-hero landbd-reference-hero relative overflow-visible border-b border-[var(--border-color)]" data-preview-tone={darkPreview ? "dark" : "light"} aria-labelledby="landbd-home-title">
+      <div className="relative mx-auto max-w-[1440px] px-6 pb-8 pt-8 lg:px-8 lg:pb-10 lg:pt-10">
+        <div className="mb-4 flex justify-end"><button type="button" onClick={() => setDarkPreview(v => !v)} aria-pressed={darkPreview} className="landbd-secondary-button inline-flex items-center gap-2 px-4 py-2">{darkPreview ? <Sun size={20} aria-hidden /> : <Moon size={20} aria-hidden />}{darkPreview ? "লাইট প্রিভিউ" : "ডার্ক প্রিভিউ"}</button></div>
+        <div className="grid gap-8 lg:grid-cols-[1.15fr_.85fr] lg:items-center">
           <div className="max-w-2xl">
             <p className="landbd-eyebrow">
               <Landmark size={18} aria-hidden="true" />
               বাংলায় ডিজিটাল ভূমি সেবা
             </p>
             <h1 id="landbd-home-title" className="landbd-display mt-4 text-[var(--foreground)]">
-              জমির সব কাজ, <span className="text-[var(--primary)]">এক জায়গায়</span>
+              জমির কাজ, <span className="text-[var(--primary)]">সহজে ও স্পষ্টভাবে</span>
             </h1>
             <p className="mt-5 max-w-xl text-[19px] leading-[1.8] text-[var(--muted-foreground)]">
               খতিয়ান অনুসন্ধান, জমির মাপ, হিস্যা ও ফরায়েজ হিসাব এবং মৌজা মানচিত্র — সহজ বাংলায়, ধাপে ধাপে।
             </p>
-            <div className="relative z-20 mt-8">
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link href={FEATURE_ROUTES.dlrmsKhatian} className="landbd-primary-button inline-flex min-h-12 items-center gap-2 px-5 py-3 font-bold"><FileSearch size={21} aria-hidden /> সেবা খুঁজুন</Link>
+              <Link href={FEATURE_ROUTES.landMap} className="landbd-secondary-button inline-flex min-h-12 items-center gap-2 px-5 py-3 font-bold"><MapPinned size={21} aria-hidden /> ম্যাপ দেখুন</Link>
+            </div>
+            <div className="relative z-20 mt-6">
               <h2 className="mb-3 text-[20px] font-bold text-[var(--foreground)]">কী খুঁজছেন?</h2>
               <InteractiveCommandCenter />
             </div>
           </div>
 
-          <div className="grid gap-3" aria-label="প্রধান কাজ">
+          <div className="grid gap-3 sm:grid-cols-2" aria-label="প্রধান কাজ">
             {PRIMARY_TASKS.map((task, index) => {
               const Icon = task.icon;
               return (
