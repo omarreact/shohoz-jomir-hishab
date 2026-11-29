@@ -364,3 +364,43 @@ nav[aria-label="প্রধান নেভিগেশন"] a[aria-label$="—
   .landbd-mobile-hero-task.is-wide{grid-column:1 / -1;flex-direction:row;align-items:center;justify-content:flex-start;gap:.9rem;min-height:0}
   .landbd-mobile-hero-task.is-wide > svg{flex:0 0 auto}
 }
+
+
+/* Reference UI foundation — screen only; never restyle exported documents. */
+@media screen {
+  :root {
+    --primary:#006A4E;
+    --survey-teal:#009688;
+    --focus-ring:#006A4E;
+    --brand-green-faint:#F0F7F3;
+    --brand-green-soft:#E3F1E9;
+    --border-color:#E0E6E3;
+    --radius-xl:.75rem;
+    --radius-lg:.625rem;
+  }
+  .landbd-hero { background:linear-gradient(115deg,#fff 0%,#f3f8f1 55%,#e0eee2 100%); }
+  .landbd-reference-hero { --primary:#006A4E; }
+  .landbd-reference-hero[data-preview-tone="dark"] {
+    --foreground:#f2f9f6;--ink-strong:#f2f9f6;--muted-foreground:#b7cdc4;
+    --primary:#5EE0BA;--card-bg:#10251f;--border-color:#31564a;
+    --brand-green-faint:#16382e;--brand-green-soft:#1b4034;
+    color:var(--foreground);background:radial-gradient(ellipse at 90% 25%,#164637 0%,#081b18 65%);
+  }
+  .landbd-reference-hero[data-preview-tone="dark"] .landbd-task-card,
+  .landbd-reference-hero[data-preview-tone="dark"] .landbd-trust-strip {background:var(--card-bg);color:var(--foreground);}
+  .landbd-reference-hero[data-preview-tone="dark"] .landbd-trust-strip li {color:var(--foreground);}
+  .landbd-reference-hero[data-preview-tone="dark"] .landbd-eyebrow {background:#16382e;border-color:#31564a;color:#a7f3d0;}
+  .landbd-reference-hero .landbd-task-card {padding:1rem;min-height:0;}
+  .landbd-reference-hero .landbd-task-number {display:none;}
+  .landbd-reference-hero .landbd-trust-strip {grid-template-columns:repeat(auto-fit,minmax(15rem,1fr));}
+  .landbd-reference-hero .landbd-primary-button {background:#006A4E;border-color:#006A4E;box-shadow:none;}
+  .landbd-reference-hero .landbd-secondary-button {background:var(--card-bg);}
+  .landbd-reference-hero[data-preview-tone="dark"] .landbd-command-panel {background:#fff;color:#102019;--foreground:#102019;--muted-foreground:#52675d;--primary:#006A4E;--card-bg:#fff;--border-color:#e0e6e3;}
+  .landbd-measurement-layout {display:grid;gap:1.25rem;align-items:start;}
+  .landbd-measurement-layout > * {min-width:0;}
+  .landbd-measurement-layout #landResultSection {margin-top:0;}
+  @media(min-width:1100px) {
+    .landbd-measurement-layout {grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);}
+    .landbd-measurement-layout .landbd-measurement-results {position:sticky;top:6.5rem;}
+  }
+}
