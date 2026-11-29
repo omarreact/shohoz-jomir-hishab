@@ -236,7 +236,7 @@ export default function PlotProfileWorkspace() {
   const origin = typeof window === "undefined" ? "https://landbd.pincodeit.com" : window.location.origin;
 
   return (
-    <div className="mx-auto w-full max-w-7xl px-3 pb-16 pt-4 sm:px-5 lg:px-8">
+    <div className="mx-auto w-full max-w-[1600px] px-3 pb-16 pt-4 sm:px-5 lg:px-8">
       <header className="landbd-hero mb-5 rounded-3xl border border-[#006a4e]/15 bg-gradient-to-br from-[#f2f8f4] to-white px-4 py-5 dark:border-slate-800 dark:from-slate-900 dark:to-slate-950 sm:px-7 sm:py-7">
         <p className="landbd-eyebrow m-0 text-[14px] font-bold text-[#006a4e] dark:text-emerald-300">খতিয়ান + ম্যাপ, এক পাতায়</p>
         <h1 className="m-0 mt-1 text-[28px] font-bold leading-tight text-slate-900 dark:text-white sm:text-[34px]">জমির প্রোফাইল</h1>
@@ -357,7 +357,7 @@ function ResultView({ result, onPdf, pdfBusy, pdfError, onCopy, copied }: {
       </div>
       {pdfError ? <p role="alert" className="m-0 text-[15px] font-semibold text-rose-700">{pdfError}</p> : null}
 
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr] lg:items-start">
+      <div className="grid gap-4 xl:grid-cols-[1fr_1fr] xl:items-start">
         <RajukCard result={result} />
         <div className="space-y-4">
           <DlrmsCards result={result} />
