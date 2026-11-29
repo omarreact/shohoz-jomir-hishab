@@ -89,9 +89,9 @@ export default function MeasurementResultCard({ result }: Props) {
               </div>
             </div>
 
-            <div className="mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            <div className="mt-4 grid grid-cols-2 gap-3">
               {UNITS.map((item) => (
-                <div key={item.key} className="rounded-[12px] border border-[var(--border-color)] bg-white p-4">
+                <div key={item.key} className="rounded-[12px] border border-[var(--border-color)] bg-[var(--brand-green-faint)] p-4">
                   <small className="font-semibold text-[var(--muted-foreground)]">{item.label}</small>
                   <div className="mt-1 text-2xl font-black tabular-nums text-[var(--foreground)]" data-bangla-number="1">
                     {toBn(Number(result[item.key] || 0).toFixed(4))}
