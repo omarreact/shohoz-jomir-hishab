@@ -95,6 +95,8 @@ export default function LandMeasurementCalculator() {
         </div>
       </div>
 
+      <div className="landbd-measurement-layout">
+        <div className="space-y-4">
       <section className="landbd-card p-4 sm:p-5">
         <div className="mb-4 flex items-center gap-2">
           <MousePointer2 size={17} className="text-[var(--survey-teal)]" />
@@ -118,7 +120,11 @@ export default function LandMeasurementCalculator() {
           {inputError}
         </div>
       ) : null}
-      {result ? <MeasurementResultCard result={result} /> : null}
+        </div>
+        <div className="landbd-measurement-results">
+          {result ? <MeasurementResultCard result={result} /> : <section className="landbd-card p-6" aria-live="polite"><h2 className="text-xl font-bold text-[var(--foreground)]">রূপান্তর ফলাফল</h2><p className="mt-2 text-[var(--muted-foreground)]">সঠিক মাপ দিয়ে হিসাব করুন। ফলাফল এখানে দেখানো হবে।</p></section>}
+        </div>
+      </div>
     </div>
   );
 }
