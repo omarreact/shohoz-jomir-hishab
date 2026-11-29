@@ -19,7 +19,7 @@ export default function LandMeasurementPage() {
         description="জমির আকৃতি বেছে নিয়ে বাহু ও কর্ণের মাপ লিখুন। ক্ষেত্রফল, শতাংশ, কাঠা, একর ও বর্গফুটের ফলাফল একই জায়গায় দেখুন।"
         pattern="none"
       /></div>
-      <div className="mx-auto max-w-5xl px-3 py-5 sm:px-4 sm:py-10">
+      <div className="mx-auto max-w-[1440px] px-3 py-5 sm:px-6 sm:py-8">
         <LandMeasurementCalculator />
         <div className="mt-10 hidden md:block">
           <LatestBlogs />
