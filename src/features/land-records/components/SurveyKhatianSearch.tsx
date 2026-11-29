@@ -154,11 +154,11 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-mixed">
       <section className="border-b border-[var(--border-color)] bg-[var(--card-bg)]">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 lg:px-8">
+        <div className="mx-auto w-full max-w-[1440px] px-4 py-5 md:px-6 lg:px-8">
           <span className="inline-flex rounded-full bg-[var(--secondary)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">
             {isMutation ? "নামজারি খতিয়ান" : "সার্ভে খতিয়ান সেবা"}
           </span>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
             {isMutation ? "বিনামূল্যে নামজারি খতিয়ান অনুসন্ধান করুন" : "বিনামূল্যে অনলাইনে খতিয়ান অনুসন্ধান করুন"}
           </h1>
           <p className="mt-3 max-w-3xl text-[17px] leading-8 text-[var(--muted-foreground)] md:text-[18px]">
@@ -169,7 +169,7 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
         </div>
       </section>
 
-      <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 md:px-6 md:py-8 lg:px-8">
+      <div className="mx-auto w-full max-w-[1440px] px-3 py-4 sm:px-4 md:px-6 md:py-6 lg:px-8">
         <section className="app-panel p-3 md:p-6">
           <div className="mb-5">
             <h2 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">অনলাইনে সার্ভে খতিয়ান অনুসন্ধান ও ডাউনলোড করুন</h2>
@@ -191,7 +191,7 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
             <p className="mt-2 text-[var(--muted-foreground)]">বিভাগ → জেলা → উপজেলা → সার্ভে → মৌজা। মৌজা বাছলেই খতিয়ান তালিকা আসবে।</p>
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
+          <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <LandRecordSelectionColumn
               label="বিভাগ"
               placeholder="বিভাগের নাম লিখুন"
