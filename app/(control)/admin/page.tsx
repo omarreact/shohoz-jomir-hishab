@@ -83,12 +83,12 @@ const AUTH_MODE_BN: Record<string, string> = {
 
 function KpiSkeleton() {
   return (
-    <div className="rounded-3xl p-6 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm animate-pulse">
+    <div className="min-w-0 rounded-xl p-4 border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-sm animate-pulse">
       <div className="flex items-center justify-between gap-4">
         <div className="flex-1 space-y-3">
-          <div className="h-3 w-24 rounded-full bg-slate-200 dark:bg-slate-700" />
+          <div className="h-3 w-24 max-w-full rounded-full bg-slate-200 dark:bg-slate-700" />
           <div className="h-8 w-16 rounded-lg bg-slate-200 dark:bg-slate-700" />
-          <div className="h-3 w-28 rounded-full bg-slate-200 dark:bg-slate-700" />
+          <div className="h-3 w-28 max-w-full rounded-full bg-slate-200 dark:bg-slate-700" />
         </div>
         <div className="h-14 w-14 rounded-2xl bg-slate-200 dark:bg-slate-700" />
       </div>
@@ -105,8 +105,8 @@ function StatusSkeleton() {
           className="rounded-2xl p-5 border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950/50 animate-pulse flex justify-between gap-4"
         >
           <div className="space-y-2 flex-1">
-            <div className="h-4 w-32 rounded bg-slate-200 dark:bg-slate-700" />
-            <div className="h-3 w-48 rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="h-4 w-32 max-w-full rounded bg-slate-200 dark:bg-slate-700" />
+            <div className="h-3 w-48 max-w-full rounded bg-slate-200 dark:bg-slate-700" />
           </div>
           <div className="h-8 w-20 rounded-full bg-slate-200 dark:bg-slate-700" />
         </div>
@@ -355,11 +355,11 @@ export default function AdminDashboard() {
   }, [load]);
 
   return (
-    <div className="fade-in visible" data-admin-panel="true">
-      <div className="mb-8 flex flex-col items-start justify-between gap-6 rounded-3xl border border-[var(--border-color)] bg-[var(--brand-green-faint)] p-5 sm:p-8 lg:flex-row lg:items-center">
+    <div className="min-w-0 space-y-6" data-admin-panel="true">
+      <div className="flex flex-col items-start justify-between gap-5 rounded-2xl border border-[var(--border-color)] bg-white p-5 shadow-sm sm:p-6 2xl:flex-row 2xl:items-center">
         <div>
-          <p className="mb-3 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">LandBD / Admin workspace</p>
-          <h1 className="text-2xl font-extrabold text-[var(--foreground)] mb-2 sm:text-3xl">
+          <p className="mb-2 text-xs font-bold tracking-wide text-[var(--primary)]">অ্যাডমিন ওয়ার্কস্পেস / সারসংক্ষেপ</p>
+          <h1 className="text-2xl font-bold tracking-tight text-[var(--foreground)] mb-2 sm:text-3xl">
             অ্যাডমিন ড্যাশবোর্ড
           </h1>
           <p className="text-slate-500 dark:text-slate-400">
@@ -378,7 +378,7 @@ export default function AdminDashboard() {
             type="button"
             onClick={() => void load()}
             disabled={loading}
-            className="px-5 py-2.5 rounded-full font-bold border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm inline-flex items-center gap-2 disabled:opacity-60"
+            className="px-4 py-2.5 rounded-xl font-bold border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 bg-white dark:bg-slate-900 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all shadow-sm inline-flex items-center gap-2 disabled:opacity-60"
           >
             <RefreshCw size={16} className={loading ? "animate-spin" : ""} />
             রিফ্রেশ
@@ -394,7 +394,7 @@ export default function AdminDashboard() {
         </div>
       </div>
 
-      <CommerceKpis />
+
 
       {error && (
         <div className="mb-6 rounded-2xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300 flex items-center justify-between gap-3">
@@ -405,7 +405,9 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-10">
+      <section aria-label="সিস্টেমের মূল সূচক" aria-busy={loading} className="space-y-3">
+        <h2 className="text-lg font-bold">সিস্টেমের মূল সূচক</h2>
+        <div className="grid min-w-0 grid-cols-1 gap-3 min-[480px]:grid-cols-2 2xl:grid-cols-4">
         {loading
           ? [0, 1, 2, 3].map((i) => <KpiSkeleton key={i} />)
           : kpis.map((stat) => {
@@ -413,29 +415,32 @@ export default function AdminDashboard() {
               return (
                 <div
                   key={stat.title}
-                  className={`rounded-3xl p-6 shadow-sm flex items-center justify-between ${toneCard[stat.tone]}`}
+                  className={`min-w-0 rounded-xl p-4 shadow-sm flex items-start justify-between gap-3 ${toneCard[stat.tone]}`}
                 >
-                  <div>
+                  <div className="min-w-0">
                     <p className="mb-1 text-sm font-medium text-slate-500 dark:text-slate-400">
                       {stat.title}
                     </p>
-                    <h2 className="text-3xl font-bold mb-1 text-slate-900 dark:text-white">
+                    <h2 className="text-2xl font-bold tabular-nums mb-1 text-slate-900 dark:text-white break-words">
                       {stat.value}
                     </h2>
                     <small className="font-medium text-slate-500 dark:text-slate-400">
                       {stat.helper}
                     </small>
                   </div>
-                  <div className="bg-[#006a4e]/10 text-[#006a4e] p-4 rounded-2xl">
-                    <Icon size={28} />
+                  <div className="shrink-0 bg-[#006a4e]/10 text-[#006a4e] p-2.5 rounded-lg">
+                    <Icon size={22} />
                   </div>
                 </div>
               );
             })}
-      </div>
+        </div>
+      </section>
+
+      {admin && <CommerceKpis />}
 
       {admin && rajuk && !loading && (
-        <div className="mb-10 rounded-3xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 shadow-sm border-l-4 border-l-[#006a4e]">
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-4 sm:p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
               <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
@@ -455,7 +460,7 @@ export default function AdminDashboard() {
               {rajuk.ok ? "সচল" : "ব্যর্থ"}
             </span>
           </div>
-          <dl className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 text-sm">
+          <dl className="mt-5 grid min-w-0 gap-3 sm:grid-cols-2 2xl:grid-cols-3 text-sm">
             <div className="rounded-xl bg-slate-50 dark:bg-slate-950/50 px-4 py-3 border border-slate-100 dark:border-slate-800">
               <dt className="text-slate-500 dark:text-slate-400">অথ মোড</dt>
               <dd className="mt-0.5 font-semibold text-slate-900 dark:text-white">
@@ -504,10 +509,10 @@ export default function AdminDashboard() {
           )}
           <div className="mt-4 flex flex-wrap gap-3">
             <Link
-              href="/dap-map"
+              href="/geospatial-map"
               className="text-sm font-semibold text-[#006a4e] no-underline hover:underline"
             >
-              /dap-map খুলুন →
+              রাজউক GIS ম্যাপ খুলুন →
             </Link>
             <Link
               href="/admin/data-monitor"
@@ -519,13 +524,13 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
-        <div className="xl:col-span-2">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm h-full p-8 border-l-4 border-l-[#006a4e]">
-            <div className="mb-8">
-              <h5 className="font-bold text-xl text-slate-900 dark:text-white mb-2">
+      <div className="grid min-w-0 grid-cols-1 2xl:grid-cols-3 gap-4">
+        <div className="min-w-0 2xl:col-span-2">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm h-full p-4 sm:p-6">
+            <div className="mb-4">
+              <h2 className="font-bold text-xl text-slate-900 dark:text-white mb-2">
                 {admin ? "সিস্টেম অবস্থা" : "কাজের সারাংশ"}
-              </h5>
+              </h2>
               <p className="text-slate-500 dark:text-slate-400 mb-0">
                 {admin
                   ? "Firebase, রাজউক ও রক্ষণাবেক্ষণ — বিস্তারিত লিংক সহ।"
@@ -539,7 +544,7 @@ export default function AdminDashboard() {
               <div className="space-y-4">
                 {statusRows.map((row) => {
                   const inner = (
-                    <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#006a4e]/40 transition-colors">
+                    <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 hover:border-[#006a4e]/40 transition-colors">
                       <div>
                         <div className="font-bold text-slate-900 dark:text-white mb-1 text-lg">
                           {row.name}
@@ -573,13 +578,13 @@ export default function AdminDashboard() {
           </div>
         </div>
 
-        <div className="xl:col-span-1">
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl shadow-sm h-full p-8">
-            <div className="flex items-center gap-3 mb-8">
+        <div className="min-w-0 2xl:col-span-1">
+          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm h-full p-4 sm:p-6">
+            <div className="flex items-center gap-3 mb-4">
               <Blocks size={24} className="text-[#006a4e]" />
-              <h5 className="font-bold text-xl text-slate-900 dark:text-white mb-0">
+              <h2 className="font-bold text-xl text-slate-900 dark:text-white mb-0">
                 দ্রুত এক্সেস
-              </h5>
+              </h2>
             </div>
 
             <div className="space-y-4">
@@ -587,7 +592,7 @@ export default function AdminDashboard() {
                 const Icon = item.icon;
                 return (
                   <Link key={item.title} href={item.href} className="block group">
-                    <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 flex items-center justify-between group-hover:border-[#006a4e]/50 transition-colors">
+                    <div className="bg-slate-50 dark:bg-slate-950/50 border border-slate-200 dark:border-slate-800 rounded-xl p-3 sm:p-4 flex items-center justify-between group-hover:border-[#006a4e]/50 transition-colors">
                       <div>
                         <div className="font-bold text-slate-900 dark:text-white mb-1 group-hover:text-[#006a4e] transition-colors">
                           {item.title}
