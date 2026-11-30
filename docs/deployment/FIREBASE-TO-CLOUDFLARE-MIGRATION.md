@@ -97,3 +97,19 @@ The offline test workflow contains no credentials. No live Firebase access is
 available in this session; live inventory/export/import has not run.
 The pilot does not provide a consistent global snapshot or final production D1
 application tables. No app route, auth mechanism or runtime binding is changed.
+
+
+## Phase 3 — staged CMS read model
+Applied migration 0002 to the isolated D1 database. The verified-run view requires
+a real source project, verified run state, matching recorded and actual counts,
+recognized CMS paths and explicit published status. It excludes the synthetic
+fixture; confirmed zero eligible pages and one synthetic row.
+The staging read adapter requires an explicit UUID, checks content digest and
+the domain shape, and rejects missing or unsafe fields. It is not wired into
+production Next.js routes. No synthetic or incomplete content can silently
+become a production fallback. The actual application database schema still
+requires a live source inventory and identity/commerce contract review.
+Full CI previously failed because Jest picked up Node test files and a legacy
+Vercel test expected the old hosting policy. Updated Jest's migration-directory
+exclusion (dedicated Node CI remains active) and aligned the Vercel guard with
+the owner-approved disabled configuration. Corrected CI results pending.
