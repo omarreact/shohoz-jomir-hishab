@@ -122,6 +122,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     defaultAccess: "public",
   },
   {
+    id: "/orthophoto",
+    name: "অর্থোফটো PNG এক্সপোর্ট",
+    description: "অনুমোদিত সরকারি অর্থোফটো টাইল পরীক্ষা ও স্থানাঙ্কসহ PNG তৈরি।",
+    category: "মানচিত্র ও জিআইএস",
+    defaultAccess: "logged_in",
+  },
+  {
     id: "/rajuk-test",
     name: "রাজউক প্লট QA",
     description: "আরএস/এমএস প্লট পরীক্ষা ও এক্সপোর্ট — স্টাফ/অ্যাডমিন।",
