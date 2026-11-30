@@ -1,0 +1,7 @@
+# Settlement Orthophoto workflow
+PR connectivity checks perform DNS resolution and fetch one user-reported sample tile. A successful sample does not prove Patira coverage or native zoom.
+After review/merge, open Actions > Settlement Orthophoto > Run workflow. First choose probe. For export choose export, supply verified WEST SOUTH EAST NORTH WGS84 bounds and verified zoom 15–22, and confirm the source permits download and artifact publication. The public repository's artifacts may be accessible to signed-in readers; do not upload imagery without permission.
+The export retains original raster tile bytes, creates one PNG without geometric resampling, and records PGW and JSON including tile hashes and tile-aligned extents. Missing, invalid or failed responses abort; no successful partial artifact is published.
+Limits: 1,024 tiles, 100 million pixels, one request per second plus network latency, 35-minute job timeout, one-day artifact retention. For larger authorized mosaics use an approved offline workflow; never treat downsampling as original quality.
+The XYZ/EPSG:3857 scheme is assumed, not verified. Official Patira polygon, layer identity, native maximum zoom, image validity across the entire mouza, and actual source permissions must be independently confirmed.
+The existing browser page remains independent: no automated Actions dispatch from LandBD and no credential changes. No production deployment is performed by this workflow.

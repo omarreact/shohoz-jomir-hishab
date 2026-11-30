@@ -22,6 +22,7 @@ export const FEATURE_ROUTES = {
   /** Primary interactive RAJUK GIS map */
   landMap: "/geospatial-map",
   mouzaDownload: "/mouza-map",
+  orthophoto: "/orthophoto",
   /** Staff QA workspace — visible as requested; route policy still enforces access. */
   mapQa: "/rajuk-test",
   documents: "/porcha",
@@ -49,6 +50,7 @@ export const FEATURE_LABELS: Record<FeatureRouteKey, { en: string; bn: string }>
   inheritance: { en: "Inheritance", bn: "ফারায়েজ" },
   landMap: { en: "RAJUK GIS map", bn: "রাজউক ম্যাপ" },
   mouzaDownload: { en: "Download mouza map", bn: "মৌজা ম্যাপ" },
+  orthophoto: { en: "Orthophoto PNG export", bn: "অর্থোফটো PNG" },
   mapQa: { en: "Plot area", bn: "প্লট এরিয়া" },
   documents: { en: "Porcha", bn: "পর্চা" },
   blog: { en: "Blog", bn: "ব্লগ" },
