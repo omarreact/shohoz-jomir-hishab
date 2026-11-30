@@ -28,3 +28,15 @@ test("verify counts, exact timestamps and actual content digest",()=>{
   assert.throws(()=>verifyRows(rows,[]),/count mismatch/);
   assert.throws(()=>verifyRows(rows,[{...stored,fields_json:"{}"}]),/verification failed/);
 });
+
+import { readVerifiedCmsPage } from "./cms-verified-repository.mjs";
+test("verified CMS read model pins a run, validates hashes and preserves domain values", async()=>{
+  const run="12345678-1234-1234-1234-123456789abc";
+  const fields={published:{booleanValue:true},title:{stringValue:"পরীক্ষা"},description:{stringValue:"বর্ণনা"},seoTitle:{stringValue:"শিরোনাম"},seoDescription:{stringValue:"বিবরণ"},revision:{integerValue:"2"},sections:{arrayValue:{values:[]}}};
+  const row={slug:"about",source_update_time:"2026-11-30T00:00:00.123456Z",payload_sha256:digest(fields),fields_json:canonicalJson(fields)};
+  const result=await readVerifiedCmsPage(async(sql,params)=>{assert.match(sql,/migration_verified_cms_pages/);assert.deepEqual(params,[run,"about"]);return [row]},run,"about");
+  assert.equal(result.title,"পরীক্ষা");assert.equal(result.revision,2);
+  await assert.rejects(readVerifiedCmsPage(async()=>[],"synthetic-cms-pilot-20261130","about"),/UUID required/);
+  await assert.rejects(readVerifiedCmsPage(async()=>[],run,"about"),/unavailable/);
+  await assert.rejects(readVerifiedCmsPage(async()=>[{...row,fields_json:"{}"}],run,"about"),/digest mismatch/);
+});
