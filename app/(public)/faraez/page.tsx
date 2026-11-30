@@ -48,12 +48,12 @@ export default function FaraezPage() {
         align="center"
         badge="উত্তরাধিকার ক্যালকুলেটর"
         title={<><span>স্মার্ট </span><span className="accent-text">ফারায়েজ</span><span> ও বন্টন</span></>}
-        description="বাংলাদেশী মুসলিম ফারায়েজ ও হিন্দু দায়ভাগ আইন অনুযায়ী পৈতৃক সম্পত্তির নিখুঁত হিসাব করুন মাত্র কয়েক ক্লিকে।"
+        description="ওয়ারিশ ও সম্পদের তথ্য দিয়ে উত্তরাধিকারী অংশের সহায়ক হিসাব করুন।"
         pattern="none"
       /></div>
 
       <div className="landbd-service-workspace mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-12 lg:px-8 fade-in visible">
-        <div className="mx-auto max-w-4xl">
+        <div className="mx-auto max-w-6xl">
           <div className="mb-5 grid gap-2 sm:grid-cols-3" aria-label="ফারায়েজ হিসাবের ধাপ">
             {[
               ["১", "মূল তথ্য", true],
@@ -94,8 +94,8 @@ export default function FaraezPage() {
               <div id="faraez-usage-guide" className="border-t border-border bg-muted/30 p-5 leading-relaxed text-muted-foreground">
                 <ol className="ml-2 list-inside list-decimal space-y-2">
                   <li>প্রথমে <strong className="text-foreground">ধর্ম এবং মৃত ব্যক্তির লিঙ্গ</strong> নির্বাচন করুন।</li>
-                  <li><strong className="text-foreground">সম্পত্তির বিবরণ</strong> অংশে মোট জমি, স্বর্ণ বা নগদ অর্থ দিন।</li>
-                  <li>নিচের তালিকা থেকে মৃত ব্যক্তির <strong className="text-foreground">জীবিত ওয়ারিশদের সংখ্যা</strong> নির্ধারণ করুন।</li>
+                  <li>তালিকা থেকে মৃত ব্যক্তির <strong className="text-foreground">ওয়ারিশদের সংখ্যা</strong> নির্ধারণ করুন।</li>
+                  <li><strong className="text-foreground">সম্পত্তির বিবরণ</strong> অংশে জমি, স্বর্ণ বা নগদ অর্থ দিন।</li>
                   <li>সবশেষে <strong className="text-foreground">সম্পত্তি বন্টন করুন</strong> বাটনে ক্লিক করুন।</li>
                 </ol>
               </div>
@@ -134,16 +134,17 @@ export default function FaraezPage() {
               <div className="flex-1">
                 <label className="mb-3 block text-sm font-bold uppercase tracking-wider text-muted-foreground">মৃত ব্যক্তির লিঙ্গ</label>
                 <div className="flex rounded-[12px] border border-border bg-[var(--canvas)] p-1">
-                  <button type="button" aria-pressed={gender === "male"} onClick={() => { setGender("male"); setHeirs((value) => ({ ...value, spouse: 1 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "male" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>পুরুষ</button>
-                  <button type="button" aria-pressed={gender === "female"} onClick={() => { setGender("female"); setHeirs((value) => ({ ...value, spouse: 1 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "female" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মহিলা</button>
+                  <button type="button" aria-pressed={gender === "male"} onClick={() => { if (gender === "male") return; setGender("male"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "male" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>পুরুষ</button>
+                  <button type="button" aria-pressed={gender === "female"} onClick={() => { if (gender === "female") return; setGender("female"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "female" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মহিলা</button>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <div className="space-y-8">
-            <AssetInput assets={assets} setAssets={setAssets} landLocked={Boolean(gisPlot)} />
+          {religion === "muslim" && <section className="mb-5 rounded-xl border border-[var(--border-color)] bg-white p-4 text-sm leading-7"><h2 className="font-bold text-[var(--primary)]">উত্তরাধিকার হিসাবের বিধি ও সীমাবদ্ধতা</h2><p>নির্ধারিত অংশ, আসাবা, আউল ও রদ নীতির ধারণার জন্য <a href="https://uttoradhikar.gov.bd/" target="_blank" rel="noreferrer" className="font-semibold text-[var(--primary)] underline">সরকারি উত্তরাধিকার ক্যালকুলেটর</a> দেখুন। মৃত পুত্র বা কন্যার বংশধর, পুত্রের পুত্র বা কন্যা এবং অন্যান্য জটিল ক্ষেত্রে এই সংস্করণে পূর্ণ সমর্থন নেই। এই ধরনের ওয়ারিশ থাকলে সরল হিসাবকে চূড়ান্ত বণ্টন হিসেবে ব্যবহার করবেন না।</p></section>}
+          <div className="space-y-5">
             <FamilyTreeInput heirs={heirs} setHeirs={setHeirs} gender={gender} />
+            <AssetInput assets={assets} setAssets={setAssets} landLocked={Boolean(gisPlot)} />
           </div>
 
           <div className="mb-8 mt-12 flex flex-col justify-center gap-3 text-center sm:flex-row">
