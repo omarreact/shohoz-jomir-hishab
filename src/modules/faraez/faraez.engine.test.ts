@@ -102,7 +102,7 @@ describe("calculateFaraez facade", () => {
 
 
 describe("Government reference examples — uttoradhikar.gov.bd public FAQ", () => {
-  const empty = Object.fromEntries(Object.keys(heirs).map(key => [key, 0])) as FaraezInput["heirs"];
+  const empty: FaraezInput["heirs"] = { ...heirs, spouse: 0, sons: 0, daughters: 0, father: 0, mother: 0 };
   function verify(gender: "male" | "female", overrides: Partial<FaraezInput["heirs"]>, expected: Record<string, ReturnType<typeof rational>>) {
     const result = calculateFaraez({ ...input, deceasedGender: gender, heirs: { ...empty, ...overrides } });
     expect(result.conservation.exact).toBe(true);
