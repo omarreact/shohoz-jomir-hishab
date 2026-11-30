@@ -1,10 +1,10 @@
 "use client";
-import MobilePageIntro from "@/src/shared/components/MobilePageIntro";
+import Link from "next/link";
 import ServicePaywallGate from "@/src/components/services/ServicePaywallGate";
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { Calculator, HelpCircle, ChevronDown, ChevronUp, MapPinned, ShieldCheck, Trash2 } from "lucide-react";
+import { ArrowLeft, Calculator, HelpCircle, ChevronDown, ChevronUp, MapPinned, ShieldCheck, Trash2 } from "lucide-react";
 import AssetInput from "@/src/features/faraez/components/AssetInput";
 import FamilyTreeInput from "@/src/features/faraez/components/FamilyTreeInput";
 import { useFaraezCalculator } from "@/src/features/faraez/hooks/useFaraezCalculator";
@@ -44,7 +44,12 @@ export default function FaraezPage() {
 
   return (
     <ServicePaywallGate serviceId="faraez">
-      <MobilePageIntro eyebrow="উত্তরাধিকার হিসাব" title="ফারায়েজ বণ্টন" description="সম্পত্তির পরিমাণ, ওয়ারিশ ও প্রযোজ্য তথ্য দিয়ে অংশ হিসাব করুন।" />
+      <section className="border-b border-[var(--border-color)] bg-[var(--brand-green-faint)] px-3 py-3 md:hidden">
+        <div className="flex items-center gap-3">
+          <Link href="/all-services" aria-label="সব সেবা" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-color)] bg-white text-primary"><ArrowLeft size={20}/></Link>
+          <div className="min-w-0"><p className="text-xs font-semibold text-primary">উত্তরাধিকার হিসাব</p><h1 className="text-xl font-bold leading-tight">ফারায়েজ বণ্টন</h1></div>
+        </div>
+      </section>
       <div className="hidden md:block"><HeroBanner
         align="center"
         badge="উত্তরাধিকার ক্যালকুলেটর"
@@ -53,46 +58,34 @@ export default function FaraezPage() {
         pattern="none"
       /></div>
 
-      <div className="landbd-service-workspace mx-auto max-w-7xl px-3 py-5 sm:px-6 sm:py-12 lg:px-8 fade-in visible">
+      <div className="landbd-service-workspace mx-auto max-w-7xl px-2.5 py-3 sm:px-6 sm:py-12 lg:px-8 fade-in visible">
         <div className="mx-auto max-w-6xl">
-          <div className="mb-5 grid gap-2 sm:grid-cols-3" aria-label="ফারায়েজ হিসাবের ধাপ">
+          <nav className="mb-3 grid grid-cols-3 gap-1.5 sm:mb-5 sm:gap-3" aria-label="ফারায়েজ হিসাবের ধাপ">
             {[
-              ["১", "মূল তথ্য", true],
-              ["২", "ওয়ারিশ", true],
-              ["৩", "বণ্টন", results.length > 0],
-            ].map(([number, label, complete]) => (
-              <div
-                key={String(label)}
-                className={`flex items-center gap-3 rounded-[12px] border px-3 py-2.5 ${
-                  complete
-                    ? "border-[color-mix(in_srgb,var(--primary)_20%,var(--border-color))] bg-[var(--brand-green-faint)]"
-                    : "border-[var(--border-color)] bg-white"
-                }`}
-              >
-                <span className={`flex h-8 w-8 items-center justify-center rounded-lg text-xs font-black ${
-                  complete ? "bg-[var(--primary)] text-white" : "bg-[var(--muted)] text-[var(--muted-foreground)]"
-                }`}>{number}</span>
-                <span>
-                  <span className="block text-sm font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">ধাপ {number}</span>
-                  <strong className="block text-base text-[var(--foreground)]">{label}</strong>
-                </span>
-              </div>
+              ["১", "মূল তথ্য", "#faraez-basics"],
+              ["২", "ওয়ারিশ", "#faraez-heirs"],
+              ["৩", "সম্পদ", "#faraez-assets"],
+            ].map(([number, label, href]) => (
+              <a key={href} href={href} className="flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-lg border border-[var(--border-color)] bg-white px-1 text-sm font-bold text-[var(--foreground)] no-underline sm:gap-3 sm:px-3 sm:py-2.5">
+                <span className="grid h-6 w-6 shrink-0 place-items-center rounded-md bg-[var(--brand-green-soft)] text-xs text-primary">{number}</span>
+                <span className="min-w-0">{label}</span>
+              </a>
             ))}
-          </div>
+          </nav>
 
-          <Card className="mb-8 overflow-hidden">
+          <Card className="mb-3 sm:mb-8 overflow-hidden">
             <button
               type="button"
               aria-expanded={isGuideOpen}
               aria-controls="faraez-usage-guide"
               onClick={() => setIsGuideOpen((value) => !value)}
-              className="flex w-full items-center justify-between p-5 text-left font-bold text-foreground transition-colors hover:bg-muted/50 focus:outline-none"
+              className="flex w-full items-center justify-between gap-2 p-3 text-left sm:p-5 font-bold text-foreground transition-colors hover:bg-muted/50 focus:outline-none"
             >
-              <div className="flex items-center"><HelpCircle size={20} className="mr-3 text-primary" /> কীভাবে ব্যবহার করবেন? (নির্দেশিকা)</div>
+              <div className="flex items-center"><HelpCircle size={20} className="mr-2 shrink-0 text-primary" /> কীভাবে ব্যবহার করবেন? (নির্দেশিকা)</div>
               {isGuideOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
             </button>
             {isGuideOpen ? (
-              <div id="faraez-usage-guide" className="border-t border-border bg-muted/30 p-5 leading-relaxed text-muted-foreground">
+              <div id="faraez-usage-guide" className="border-t border-border bg-muted/30 p-3 sm:p-5 leading-relaxed text-muted-foreground">
                 <ol className="ml-2 list-inside list-decimal space-y-2">
                   <li>প্রথমে <strong className="text-foreground">ধর্ম এবং মৃত ব্যক্তির লিঙ্গ</strong> নির্বাচন করুন।</li>
                   <li>তালিকা থেকে মৃত ব্যক্তির <strong className="text-foreground">ওয়ারিশদের সংখ্যা</strong> নির্ধারণ করুন।</li>
@@ -104,7 +97,7 @@ export default function FaraezPage() {
           </Card>
 
           {gisPlot ? (
-            <Card className="mb-8 border-primary/30 bg-primary/5">
+            <Card className="mb-3 sm:mb-8 border-primary/30 bg-primary/5">
               <CardContent className="p-5">
                 <div className="flex items-start gap-3">
                   <ShieldCheck className="mt-0.5 text-primary" size={22} />
@@ -123,34 +116,34 @@ export default function FaraezPage() {
             </Card>
           ) : null}
 
-          <Card className="mb-8">
-            <CardContent className="flex flex-col justify-between gap-6 p-4 sm:p-6 md:flex-row">
+          <Card id="faraez-basics" className="mb-3 scroll-mt-24 sm:mb-8">
+            <CardContent className="flex flex-col justify-between gap-3 !p-3 sm:!p-6 md:flex-row">
               <div className="flex-1">
-                <label className="mb-3 block text-sm font-bold uppercase tracking-wider text-muted-foreground">ধর্ম (আইন)</label>
+                <label className="mb-1.5 block text-sm font-bold tracking-normal text-muted-foreground">ধর্ম (আইন)</label>
                 <div className="flex rounded-[12px] border border-border bg-[var(--canvas)] p-1">
-                  <button type="button" aria-pressed={religion === "muslim"} onClick={() => setReligion("muslim")} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${religion === "muslim" ? "bg-primary text-primary-foreground shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মুসলিম</button>
-                  <button type="button" aria-pressed={religion === "hindu"} onClick={() => setReligion("hindu")} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${religion === "hindu" ? "bg-primary text-primary-foreground shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>হিন্দু (দায়ভাগ)</button>
+                  <button type="button" aria-pressed={religion === "muslim"} onClick={() => setReligion("muslim")} className={`flex-1 rounded-[10px] min-h-11 px-2 py-1.5 text-sm font-bold sm:text-base transition-colors ${religion === "muslim" ? "bg-primary text-primary-foreground shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মুসলিম</button>
+                  <button type="button" aria-pressed={religion === "hindu"} onClick={() => setReligion("hindu")} className={`flex-1 rounded-[10px] min-h-11 px-2 py-1.5 text-sm font-bold sm:text-base transition-colors ${religion === "hindu" ? "bg-primary text-primary-foreground shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>হিন্দু (দায়ভাগ)</button>
                 </div>
               </div>
               <div className="flex-1">
-                <label className="mb-3 block text-sm font-bold uppercase tracking-wider text-muted-foreground">মৃত ব্যক্তির লিঙ্গ</label>
+                <label className="mb-1.5 block text-sm font-bold tracking-normal text-muted-foreground">মৃত ব্যক্তির লিঙ্গ</label>
                 <div className="flex rounded-[12px] border border-border bg-[var(--canvas)] p-1">
-                  <button type="button" aria-pressed={gender === "male"} onClick={() => { if (gender === "male") return; setGender("male"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "male" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>পুরুষ</button>
-                  <button type="button" aria-pressed={gender === "female"} onClick={() => { if (gender === "female") return; setGender("female"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-3 py-2 text-base font-bold transition-colors ${gender === "female" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মহিলা</button>
+                  <button type="button" aria-pressed={gender === "male"} onClick={() => { if (gender === "male") return; setGender("male"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-2 py-1.5 text-sm font-bold sm:text-base transition-colors ${gender === "male" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>পুরুষ</button>
+                  <button type="button" aria-pressed={gender === "female"} onClick={() => { if (gender === "female") return; setGender("female"); setHeirs((value) => ({ ...value, spouse: 0 })); }} className={`flex-1 rounded-[10px] min-h-11 px-2 py-1.5 text-sm font-bold sm:text-base transition-colors ${gender === "female" ? "bg-foreground text-background shadow-[var(--shadow-xs)]" : "text-muted-foreground"}`}>মহিলা</button>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {religion === "muslim" && <section className="mb-5 rounded-xl border border-[var(--border-color)] bg-white p-4 text-sm leading-7"><h2 className="font-bold text-[var(--primary)]">উত্তরাধিকার হিসাবের বিধি ও সীমাবদ্ধতা</h2><p>নির্ধারিত অংশ, আসাবা, আউল ও রদ নীতির ধারণার জন্য <a href="https://uttoradhikar.gov.bd/" target="_blank" rel="noreferrer" className="font-semibold text-[var(--primary)] underline">সরকারি উত্তরাধিকার ক্যালকুলেটর</a> দেখুন। মৃত পুত্র বা কন্যার বংশধর, পুত্রের পুত্র বা কন্যা এবং অন্যান্য জটিল ক্ষেত্রে এই সংস্করণে পূর্ণ সমর্থন নেই। এই ধরনের ওয়ারিশ থাকলে সরল হিসাবকে চূড়ান্ত বণ্টন হিসেবে ব্যবহার করবেন না।</p><label className="mt-3 flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1" checked={unsupportedDescendants} onChange={event => { setUnsupportedDescendants(event.target.checked); setHeirs(value => ({ ...value })); }} /> পুত্রের পুত্র/কন্যা বা মৃত সন্তানের জীবিত বংশধর আছেন</label>{unsupportedDescendants && <p role="alert" className="mt-2 font-bold text-rose-700">এই ক্ষেত্রে সম্পূর্ণ ওয়ারিশ শাখা সমর্থিত না হওয়ায় হিসাব বন্ধ রাখা হয়েছে।</p>}</section>}
-          <div className="space-y-5">
-            <FamilyTreeInput heirs={heirs} setHeirs={setHeirs} gender={gender} />
-            <AssetInput assets={assets} setAssets={setAssets} landLocked={Boolean(gisPlot)} />
+          {religion === "muslim" && <section className="mb-3 rounded-xl border border-[var(--border-color)] bg-white p-3 text-sm leading-6 sm:mb-5 sm:p-4"><h2 className="font-bold text-[var(--primary)]">উত্তরাধিকার হিসাবের বিধি ও সীমাবদ্ধতা</h2><details className="mt-1"><summary className="cursor-pointer font-semibold">বিধি ও সীমাবদ্ধতা বিস্তারিত</summary><p className="mt-2">নির্ধারিত অংশ, আসাবা, আউল ও রদ নীতির ধারণার জন্য <a href="https://uttoradhikar.gov.bd/" target="_blank" rel="noreferrer" className="font-semibold text-[var(--primary)] underline">সরকারি উত্তরাধিকার ক্যালকুলেটর</a> দেখুন। মৃত পুত্র বা কন্যার বংশধর, পুত্রের পুত্র বা কন্যা এবং অন্যান্য জটিল ক্ষেত্রে এই সংস্করণে পূর্ণ সমর্থন নেই। এই ধরনের ওয়ারিশ থাকলে সরল হিসাবকে চূড়ান্ত বণ্টন হিসেবে ব্যবহার করবেন না।</p></details><label className="mt-2 flex min-h-11 items-center gap-2 font-semibold"><input type="checkbox" className="h-5 w-5 shrink-0" checked={unsupportedDescendants} onChange={event => { setUnsupportedDescendants(event.target.checked); setHeirs(value => ({ ...value })); }} /> পুত্রের পুত্র/কন্যা বা মৃত সন্তানের জীবিত বংশধর আছেন</label>{unsupportedDescendants && <p role="alert" className="mt-2 font-bold text-rose-700">এই ক্ষেত্রে সম্পূর্ণ ওয়ারিশ শাখা সমর্থিত না হওয়ায় হিসাব বন্ধ রাখা হয়েছে।</p>}</section>}
+          <div className="space-y-3 sm:space-y-5">
+            <section id="faraez-heirs" className="scroll-mt-24"><FamilyTreeInput heirs={heirs} setHeirs={setHeirs} gender={gender} /></section>
+            <section id="faraez-assets" className="scroll-mt-24"><AssetInput assets={assets} setAssets={setAssets} landLocked={Boolean(gisPlot)} /></section>
           </div>
 
-          <div className="mb-8 mt-12 flex flex-col justify-center gap-3 text-center sm:flex-row">
-            <button type="button" onClick={calculate} disabled={religion === "muslim" && unsupportedDescendants} className="landbd-primary-button disabled:opacity-50 flex min-h-12 items-center justify-center px-8 py-3.5 text-base font-black"><Calculator size={24} className="mr-3" /> সম্পত্তি বন্টন করুন</button>
-            <button type="button" onClick={() => { setUnsupportedDescendants(false); clearCalculation(); }} className="landbd-secondary-button flex min-h-12 items-center justify-center px-6 py-3.5 font-bold text-[var(--muted-foreground)]"><Trash2 size={20} className="mr-2" /> হিসাব পরিষ্কার করুন</button>
+          <div className="my-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2 text-center sm:my-8 sm:flex sm:justify-center">
+            <button type="button" onClick={calculate} disabled={religion === "muslim" && unsupportedDescendants} className="landbd-primary-button disabled:opacity-50 flex min-h-12 items-center justify-center gap-2 px-2 py-2 text-sm font-black sm:px-8 sm:text-base"><Calculator size={20} className="shrink-0" /> সম্পত্তি বন্টন করুন</button>
+            <button type="button" onClick={() => { setUnsupportedDescendants(false); clearCalculation(); }} aria-label="হিসাব পরিষ্কার করুন" className="landbd-secondary-button flex min-h-12 items-center justify-center gap-2 px-3 py-2 font-bold text-[var(--muted-foreground)] sm:px-6"><Trash2 size={20} /><span className="hidden sm:inline">হিসাব পরিষ্কার করুন</span></button>
           </div>
 
           {errorMessage ? (
@@ -161,7 +154,7 @@ export default function FaraezPage() {
           ) : null}
 
           {results.length > 0 ? (
-            <div className="mt-12 fade-in visible">
+            <div className="mt-4 sm:mt-12 fade-in visible">
               <FaraezResult results={results} exportRef={exportRef} religion={religion} />
             </div>
           ) : null}
