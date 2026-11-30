@@ -24,6 +24,7 @@ const FaraezResult = dynamic(() => import("@/src/features/faraez/components/Fara
 
 export default function FaraezPage() {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [unsupportedDescendants, setUnsupportedDescendants] = useState(false);
   const {
     religion,
     setReligion,
@@ -141,15 +142,15 @@ export default function FaraezPage() {
             </CardContent>
           </Card>
 
-          {religion === "muslim" && <section className="mb-5 rounded-xl border border-[var(--border-color)] bg-white p-4 text-sm leading-7"><h2 className="font-bold text-[var(--primary)]">উত্তরাধিকার হিসাবের বিধি ও সীমাবদ্ধতা</h2><p>নির্ধারিত অংশ, আসাবা, আউল ও রদ নীতির ধারণার জন্য <a href="https://uttoradhikar.gov.bd/" target="_blank" rel="noreferrer" className="font-semibold text-[var(--primary)] underline">সরকারি উত্তরাধিকার ক্যালকুলেটর</a> দেখুন। মৃত পুত্র বা কন্যার বংশধর, পুত্রের পুত্র বা কন্যা এবং অন্যান্য জটিল ক্ষেত্রে এই সংস্করণে পূর্ণ সমর্থন নেই। এই ধরনের ওয়ারিশ থাকলে সরল হিসাবকে চূড়ান্ত বণ্টন হিসেবে ব্যবহার করবেন না।</p></section>}
+          {religion === "muslim" && <section className="mb-5 rounded-xl border border-[var(--border-color)] bg-white p-4 text-sm leading-7"><h2 className="font-bold text-[var(--primary)]">উত্তরাধিকার হিসাবের বিধি ও সীমাবদ্ধতা</h2><p>নির্ধারিত অংশ, আসাবা, আউল ও রদ নীতির ধারণার জন্য <a href="https://uttoradhikar.gov.bd/" target="_blank" rel="noreferrer" className="font-semibold text-[var(--primary)] underline">সরকারি উত্তরাধিকার ক্যালকুলেটর</a> দেখুন। মৃত পুত্র বা কন্যার বংশধর, পুত্রের পুত্র বা কন্যা এবং অন্যান্য জটিল ক্ষেত্রে এই সংস্করণে পূর্ণ সমর্থন নেই। এই ধরনের ওয়ারিশ থাকলে সরল হিসাবকে চূড়ান্ত বণ্টন হিসেবে ব্যবহার করবেন না।</p><label className="mt-3 flex items-start gap-2 font-semibold"><input type="checkbox" className="mt-1" checked={unsupportedDescendants} onChange={event => { setUnsupportedDescendants(event.target.checked); setHeirs(value => ({ ...value })); }} /> পুত্রের পুত্র/কন্যা বা মৃত সন্তানের জীবিত বংশধর আছেন</label>{unsupportedDescendants && <p role="alert" className="mt-2 font-bold text-rose-700">এই ক্ষেত্রে সম্পূর্ণ ওয়ারিশ শাখা সমর্থিত না হওয়ায় হিসাব বন্ধ রাখা হয়েছে।</p>}</section>}
           <div className="space-y-5">
             <FamilyTreeInput heirs={heirs} setHeirs={setHeirs} gender={gender} />
             <AssetInput assets={assets} setAssets={setAssets} landLocked={Boolean(gisPlot)} />
           </div>
 
           <div className="mb-8 mt-12 flex flex-col justify-center gap-3 text-center sm:flex-row">
-            <button type="button" onClick={calculate} className="landbd-primary-button flex min-h-12 items-center justify-center px-8 py-3.5 text-base font-black"><Calculator size={24} className="mr-3" /> সম্পত্তি বন্টন করুন</button>
-            <button type="button" onClick={clearCalculation} className="landbd-secondary-button flex min-h-12 items-center justify-center px-6 py-3.5 font-bold text-[var(--muted-foreground)]"><Trash2 size={20} className="mr-2" /> হিসাব পরিষ্কার করুন</button>
+            <button type="button" onClick={calculate} disabled={religion === "muslim" && unsupportedDescendants} className="landbd-primary-button disabled:opacity-50 flex min-h-12 items-center justify-center px-8 py-3.5 text-base font-black"><Calculator size={24} className="mr-3" /> সম্পত্তি বন্টন করুন</button>
+            <button type="button" onClick={() => { setUnsupportedDescendants(false); clearCalculation(); }} className="landbd-secondary-button flex min-h-12 items-center justify-center px-6 py-3.5 font-bold text-[var(--muted-foreground)]"><Trash2 size={20} className="mr-2" /> হিসাব পরিষ্কার করুন</button>
           </div>
 
           {errorMessage ? (
