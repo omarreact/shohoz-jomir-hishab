@@ -66,3 +66,34 @@ can consume read quota. Nested collections need an explicit census.
 D1 provisioned and schema applied. Inventory script authored. No Firebase export,
 authentication migration, application reads/writes against D1, or production
 cutover completed. No real user data imported.
+
+
+## Phase 2 — published CMS pilot (2026-11-30)
+The isolated D1 database was tested with a single explicitly synthetic run
+`synthetic-cms-pilot-20261130`, source_project `synthetic-test`. Parameterized
+insert, exact read-back of payload/timestamp/hash and reconciliation record succeeded.
+This is not Firebase data and must be excluded from any source migration count.
+
+The pilot CLI limits data to the nine known CMS slugs with explicit published=true,
+rejects unknown fields/types, preserves the REST typed representation, checks
+SHA-256 of canonical JSON after read-back, and records failed imports separately.
+It rejects unexpected pagination and oversized rows. It does not migrate unpublished
+content, nested collections, account details, secrets, payments or GIS records.
+Review content sensitivity before live import; a field allowlist is not a guarantee
+that arbitrary editorial text contains no personal data.
+
+```sh
+node scripts/migration/cms-pilot.mjs --plan
+# Use an approved local environment with read-only Google ADC.
+# Set LANDBD_MIGRATION_SOURCE_PROJECT=smart-khotiyan
+node scripts/migration/cms-pilot.mjs --read-source
+# Only after reviewing the pilot scope: provide scoped Cloudflare D1 API credentials
+# in local environment, and LANDBD_MIGRATION_TARGET=fa4b13e9-c750-48f6-98d2-a642c8f25641
+node scripts/migration/cms-pilot.mjs --import-stage
+```
+Do not paste credentials into chat, Git or workflow logs. The CLI checks the
+specific staging account and database and generates an independent run ID.
+The offline test workflow contains no credentials. No live Firebase access is
+available in this session; live inventory/export/import has not run.
+The pilot does not provide a consistent global snapshot or final production D1
+application tables. No app route, auth mechanism or runtime binding is changed.
