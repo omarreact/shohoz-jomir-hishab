@@ -99,3 +99,21 @@ describe("calculateFaraez facade", () => {
     })).toThrow(/non-negative integers/);
   });
 });
+
+
+describe("Government reference examples — uttoradhikar.gov.bd public FAQ", () => {
+  const empty = Object.fromEntries(Object.keys(heirs).map(key => [key, 0])) as FaraezInput["heirs"];
+  function verify(gender: "male" | "female", overrides: Partial<FaraezInput["heirs"]>, expected: Record<string, ReturnType<typeof rational>>) {
+    const result = calculateFaraez({ ...input, deceasedGender: gender, heirs: { ...empty, ...overrides } });
+    expect(result.conservation.exact).toBe(true);
+    expect(Object.fromEntries(result.allocations.map(row => [row.heirType, row.totalShare]))).toEqual(expected);
+  }
+  it("FAQ 1: daughter and full siblings", () => verify("male", { daughters: 1, fullBrothers: 1, fullSisters: 1 }, { "কন্যা": rational(1n,2n), "সহোদর ভাই": rational(1n,3n), "সহোদর বোন": rational(1n,6n) }));
+  it("FAQ 6: daughter, mother and sister", () => verify("male", { daughters: 1, mother: 1, fullSisters: 1 }, { "কন্যা": rational(1n,2n), "মাতা": rational(1n,6n), "সহোদর বোন": rational(1n,3n) }));
+  it("FAQ 7: wife, father and mother", () => verify("male", { spouse: 1, father: 1, mother: 1 }, { "স্বামী/স্ত্রী": rational(1n,4n), "পিতা": rational(1n,2n), "মাতা": rational(1n,4n) }));
+  it("FAQ 8: wife, son and daughter", () => verify("male", { spouse: 1, sons: 1, daughters: 1 }, { "স্বামী/স্ত্রী": rational(1n,8n), "পুত্র": rational(7n,12n), "কন্যা": rational(7n,24n) }));
+  it("FAQ 20: Awl", () => verify("male", { spouse: 1, daughters: 2, father: 1, mother: 1 }, { "স্বামী/স্ত্রী": rational(3n,27n), "কন্যা": rational(16n,27n), "পিতা": rational(4n,27n), "মাতা": rational(4n,27n) }));
+  it("FAQ 22: Radd keeps wife fixed", () => verify("male", { spouse: 1, daughters: 1, mother: 1 }, { "স্বামী/স্ত্রী": rational(1n,8n), "কন্যা": rational(21n,32n), "মাতা": rational(7n,32n) }));
+  it("FAQ 23: Radd with husband and three daughters", () => verify("female", { spouse: 1, daughters: 3 }, { "স্বামী/স্ত্রী": rational(1n,4n), "কন্যা": rational(3n,4n) }));
+  it("multiple wives collectively receive the prescribed spouse share", () => verify("male", { spouse: 2, sons: 1 }, { "স্বামী/স্ত্রী": rational(1n,8n), "পুত্র": rational(7n,8n) }));
+});
