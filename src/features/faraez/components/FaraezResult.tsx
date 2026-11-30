@@ -35,7 +35,7 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
     .filter((result) => result.fraction > 0)
     .map((result) => ({
       name: result.count > 1 ? `${result.heirType} (${toBn(result.count)} জন)` : result.heirType,
-      value: Number((result.fraction * 100).toFixed(2)),
+      value: result.totalShare * 100,
     }));
   const today = toBn(new Date().toLocaleDateString("en-GB"));
 
@@ -80,7 +80,7 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
                 <thead className="border-b border-success/30 bg-success/10 text-center text-success">
                   <tr>
                     <th className="px-4 py-4 text-left font-bold">ওয়ারিশ</th>
-                    <th className="py-4 font-bold">অংশ (%)</th>
+                    <th className="py-4 font-bold">অংশ<br /><span className="text-xs font-normal">ভগ্নাংশ / শতাংশ</span></th>
                     <th className="py-4 font-bold text-success">খতিয়ানি অংশ<br /><span className="text-xs font-normal">আনা · গন্ডা · কড়া · ক্রান্তি · তিল</span></th>
                     <th className="py-4 font-bold text-success">প্রাপ্ত জমি<br /><span className="text-xs font-normal">(শতাংশ)</span></th>
                     <th className="py-4 font-bold">প্রাপ্ত স্বর্ণ<br /><span className="text-xs font-normal">(ভরি)</span></th>
@@ -98,7 +98,7 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
                       resultRows.push(
                         <tr key={`${groupIndex}-${index}`} className={`text-center ${isExcluded ? "bg-red-50/50 text-slate-500" : "bg-white"}`}>
                           <td className="whitespace-nowrap px-4 py-3 text-left font-bold">{heirName}</td>
-                          <td className="py-3">{isExcluded ? <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white">বঞ্চিত</span> : <span className="rounded bg-emerald-700 px-2 py-0.5 text-sm font-medium text-white">{toBn((result.fraction * 100).toFixed(2))}%</span>}</td>
+                          <td className="py-3">{isExcluded ? <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white">বঞ্চিত</span> : <span className="rounded bg-emerald-700 px-2 py-0.5 text-sm font-medium text-white">{result.exactFraction ? `${toBn(result.exactFraction)} · ` : ""}{toBn((result.fraction * 100).toFixed(2))}%</span>}</td>
                           <td className="min-w-[230px] px-2 py-3 text-xs font-bold leading-6 text-primary">{measurementText(measurement)}</td>
                           <td className="py-3 text-base font-bold text-success">{result.assets.land > 0 ? toBn(result.assets.land.toFixed(3)) : "-"}</td>
                           <td className="py-3 text-base font-bold">{result.assets.gold > 0 ? toBn(result.assets.gold.toFixed(3)) : "-"}</td>
