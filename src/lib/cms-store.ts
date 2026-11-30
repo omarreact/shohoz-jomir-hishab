@@ -32,7 +32,15 @@ export async function getCmsPage(slug:CmsSlug):Promise<CmsPage>{
  // Cloudflare Workers must never evaluate Firebase Admin's Firestore
  // runtime: it requires dynamic code generation disallowed in Workers.
  // Keep public CMS defaults available and avoid granting admin access.
- if(process.env.LANDBD_PLATFORM==="cloudflare-workers")return fallback;
+ if(process.env.LANDBD_PLATFORM==="cloudflare-workers"){
+  if(process.env.LANDBD_ENV==="preview" && process.env.LANDBD_CMS_SOURCE==="google-sheets" && slug==="about"){
+   const {getGoogleSheetsCmsPage}=await import("@/src/modules/database/googleSheetsCms");
+   const page=await getGoogleSheetsCmsPage(slug);
+   if(!page)throw new Error("Google Sheets CMS pilot page missing");
+   return page;
+  }
+  return fallback;
+ }
  const {db,isFirebaseAdminReady}=await import("@/src/modules/database/firebaseAdmin");
  if(!isFirebaseAdminReady())return fallback;
  const snap=await db.collection("landbdCmsPages").doc(slug).get();
