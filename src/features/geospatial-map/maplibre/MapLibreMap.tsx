@@ -545,7 +545,7 @@ export default function MapLibreMap() {
       waybackNativeZoomRef.current = WAYBACK_MAX_NATIVE_ZOOM;
       return;
     }
-    const url = waybackTileUrl(waybackRelease.releaseNumber);
+    const url = waybackTileUrl(waybackRelease);
     if (source.tiles?.[0] === url) return;
     source.setTiles([url]);
   }, [waybackRelease, mapReady]);

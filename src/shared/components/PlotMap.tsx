@@ -128,7 +128,7 @@ export default function PlotMap({
         "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
         { attribution: "Esri, Maxar, Earthstar Geographics", maxZoom: 21 },
       );
-      const wayback = L.tileLayer(waybackTileUrl(DEFAULT_WAYBACK_RELEASE.releaseNumber), {
+      const wayback = L.tileLayer(waybackTileUrl(DEFAULT_WAYBACK_RELEASE), {
         attribution: waybackAttribution(DEFAULT_WAYBACK_RELEASE),
         maxNativeZoom: WAYBACK_MAX_NATIVE_ZOOM,
         maxZoom: 21,
@@ -274,7 +274,7 @@ export default function PlotMap({
   useEffect(() => {
     const wayback = layersRef.current.wayback;
     if (!wayback || !ready) return;
-    const url = waybackTileUrl(waybackRelease.releaseNumber);
+    const url = waybackTileUrl(waybackRelease);
     if (wayback._url === url) return;
     // Each new date first tries full resolution again.
     wayback.options.maxNativeZoom = WAYBACK_MAX_NATIVE_ZOOM;

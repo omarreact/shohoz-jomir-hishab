@@ -9,6 +9,7 @@ import {
   WAYBACK_MAX_NATIVE_ZOOM,
   waybackAttribution,
   waybackTileUrl,
+  WAYBACK_TILE_SIZE,
   type WaybackRelease,
 } from "../wayback/waybackReleases";
 
@@ -140,8 +141,8 @@ export function waybackSourceDefinition(
 ): RasterSourceSpecification {
   return {
     type: "raster",
-    tiles: [waybackTileUrl(release.releaseNumber)],
-    tileSize: 256,
+    tiles: [waybackTileUrl(release)],
+    tileSize: WAYBACK_TILE_SIZE,
     attribution: waybackAttribution(release),
     maxzoom,
   };

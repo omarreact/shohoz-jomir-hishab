@@ -10,12 +10,16 @@ import {
   parseWaybackConfig,
   sortReleases,
   waybackTileUrl,
+  wmtsItemUrlToXyz,
 } from "./waybackReleases";
+
+const BASE =
+  "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile";
 
 describe("parseWaybackConfig", () => {
   it("parses release numbers and dates from a real-shaped config, newest first", () => {
     const releases = parseWaybackConfig(fixture);
-    expect(releases).toEqual([
+    expect(releases.map(({ releaseNumber, date }) => ({ releaseNumber, date }))).toEqual([
       { releaseNumber: 3692, date: "2026-11-18" },
       { releaseNumber: 4905, date: "2022-06-29" },
       { releaseNumber: 18289, date: "2020-07-01" },
@@ -92,5 +96,46 @@ describe("tile URL, labels and fallback list", () => {
   it("bundles a valid, newest-first fallback list that yields all quick picks", () => {
     expect(sortReleases(FALLBACK_WAYBACK_RELEASES)).toEqual([...FALLBACK_WAYBACK_RELEASES]);
     expect(buildQuickPicks(FALLBACK_WAYBACK_RELEASES)).toHaveLength(6);
+  });
+});
+
+describe("wmtsItemUrlToXyz ({level}/{row}/{col} -> {z}/{y}/{x})", () => {
+  it("replaces the WMTS tokens with XYZ tokens", () => {
+    expect(wmtsItemUrlToXyz(`${BASE}/3026/{level}/{row}/{col}`)).toBe(`${BASE}/3026/{z}/{y}/{x}`);
+  });
+
+  it("fills to the same tile as Esri's level/row/col for Dhaka", () => {
+    const xyz = wmtsItemUrlToXyz(`${BASE}/3692/{level}/{row}/{col}`)!;
+    const tile = xyz.replace("{z}", "17").replace("{y}", "56610").replace("{x}", "98449");
+    expect(tile).toBe(`${BASE}/3692/17/56610/98449`);
+  });
+
+  it("rejects other hosts, missing or duplicated tokens and non-strings", () => {
+    expect(wmtsItemUrlToXyz("https://example.com/tile/1/{level}/{row}/{col}")).toBeNull();
+    expect(wmtsItemUrlToXyz(`${BASE}/1/{level}/{row}`)).toBeNull();
+    expect(wmtsItemUrlToXyz(`${BASE}/1/{level}/{row}/{col}/{col}`)).toBeNull();
+    expect(wmtsItemUrlToXyz(undefined)).toBeNull();
+  });
+
+  it("parseWaybackConfig keeps the converted itemURL for every release", () => {
+    for (const release of parseWaybackConfig(fixture)) {
+      expect(release.tileUrl).toBe(`${BASE}/${release.releaseNumber}/{z}/{y}/{x}`);
+      expect(waybackTileUrl(release)).toBe(release.tileUrl);
+    }
+  });
+
+  it("uses the itemURL as given, not a rebuilt template", () => {
+    const [release] = parseWaybackConfig({
+      "999": { itemTitle: "World Imagery (Wayback 2020-01-01)", itemURL: `${BASE}/12345/{level}/{row}/{col}` },
+    });
+    expect(waybackTileUrl(release)).toBe(`${BASE}/12345/{z}/{y}/{x}`);
+  });
+
+  it("falls back to the official template when itemURL is missing or untrusted", () => {
+    const [release] = parseWaybackConfig({
+      "777": { itemTitle: "World Imagery (Wayback 2020-01-01)", itemURL: "https://evil.example/{level}/{row}/{col}" },
+    });
+    expect(release.tileUrl).toBeUndefined();
+    expect(waybackTileUrl(release)).toBe(`${BASE}/777/{z}/{y}/{x}`);
   });
 });
