@@ -42,3 +42,28 @@ export function defaultRasterLayerVisibility(isAdvanced: boolean): Record<LayerK
 export function shouldShowSurveyBoundary(rasterVisible: boolean, boundaryVisible: boolean): boolean {
   return rasterVisible && boundaryVisible;
 }
+
+/** The only survey-layer choices shown in the default UI ("জরিপ স্তর"). */
+export type SurveyLayer = "rs" | "ms" | "all";
+
+/** RS is preselected: it is the only survey layer covering the whole Dhaka DAP area. */
+export const DEFAULT_SURVEY_LAYER: SurveyLayer = "rs";
+
+export const SURVEY_LAYER_OPTIONS: ReadonlyArray<{ value: SurveyLayer; label: string }> = [
+  { value: "rs", label: "RS" },
+  { value: "ms", label: "MS" },
+  { value: "all", label: "RS + MS" },
+];
+
+/** Survey layer implied by the RS/MS raster switches; null when both are hidden. */
+export function surveyLayerFromVisibility(layers: Pick<Record<LayerKey, boolean>, "rs" | "ms">): SurveyLayer | null {
+  if (layers.rs && layers.ms) return "all";
+  if (layers.rs) return "rs";
+  if (layers.ms) return "ms";
+  return null;
+}
+
+/** Switch RS/MS together; every other layer keeps its current visibility. */
+export function applySurveyLayer(current: Record<LayerKey, boolean>, survey: SurveyLayer): Record<LayerKey, boolean> {
+  return { ...current, rs: survey !== "ms", ms: survey !== "rs" };
+}
