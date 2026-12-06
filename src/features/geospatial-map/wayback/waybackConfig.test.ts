@@ -14,7 +14,12 @@ describe("loadWaybackReleases", () => {
     const first = await loadWaybackReleases(okFetch as unknown as typeof fetch);
     const second = await loadWaybackReleases(okFetch as unknown as typeof fetch);
     expect(first.source).toBe("network");
-    expect(first.releases[0]).toEqual({ releaseNumber: 3692, date: "2026-11-18" });
+    expect(first.releases[0]).toEqual({
+      releaseNumber: 3692,
+      date: "2026-11-18",
+      tileUrl:
+        "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/3692/{z}/{y}/{x}",
+    });
     expect(second.source).toBe("network");
     expect(okFetch).toHaveBeenCalledTimes(1);
     expect((okFetch.mock.calls[0] as unknown[])[0]).toBe(WAYBACK_CONFIG_URL);

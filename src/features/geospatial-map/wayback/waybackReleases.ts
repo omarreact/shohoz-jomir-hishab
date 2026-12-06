@@ -1,10 +1,14 @@
 /**
  * Esri Wayback Historical Imagery: release list, parsing, quick-picks and tile URLs.
  *
- * The release list comes from Esri's public `waybackconfig.json` (keys are
- * release numbers, `itemTitle` carries the capture date, e.g.
- * "World Imagery (Wayback 2026-11-18)"). Everything here is pure and shared by
- * the MapLibre page (/geospatial-map) and the Leaflet PlotMap (/plot-profile).
+ * The release list comes from Esri's public `waybackconfig.json`. Each key is a
+ * release number (releaseNum), and each release is a complete, standalone global
+ * mosaic. `itemTitle` carries the capture date ("World Imagery (Wayback
+ * 2026-11-18)") and `itemURL` is the WMTS tile template for that release in
+ * `{level}/{row}/{col}` form, which is converted to XYZ `{z}/{y}/{x}` for MapLibre
+ * and Leaflet. Tile matrix set `default028mm`: Web Mercator, 256px tiles.
+ * Everything here is pure and shared by the MapLibre page (/geospatial-map) and
+ * the Leaflet PlotMap (/plot-profile).
  */
 
 export const WAYBACK_CONFIG_URL =
@@ -12,6 +16,11 @@ export const WAYBACK_CONFIG_URL =
 
 export const WAYBACK_TILE_URL_TEMPLATE =
   "https://wayback.maptiles.arcgis.com/arcgis/rest/services/World_Imagery/WMTS/1.0.0/default028mm/MapServer/tile/{releaseNum}/{z}/{y}/{x}";
+
+/** Only Esri's official Wayback tile host is accepted from the remote config. */
+export const WAYBACK_TILE_ORIGIN = "https://wayback.maptiles.arcgis.com/";
+/** default028mm tiles are 256px Web Mercator tiles. */
+export const WAYBACK_TILE_SIZE = 256;
 
 export const WAYBACK_ATTRIBUTION = "Esri, Maxar, Earthstar Geographics";
 /** Wayback World Imagery is cached to this level; deeper zooms are over-zoomed. */
@@ -28,6 +37,11 @@ export type WaybackRelease = {
   releaseNumber: number;
   /** Release date as YYYY-MM-DD. */
   date: string;
+  /**
+   * XYZ tile template from the config's `itemURL` ({level}/{row}/{col} converted
+   * to {z}/{y}/{x}). Absent for bundled fallback entries, which use the template.
+   */
+  tileUrl?: string;
 };
 
 export type WaybackQuickPick = {
@@ -76,6 +90,31 @@ function isValidIsoDate(value: string): boolean {
 }
 
 /**
+ * Convert a waybackconfig.json `itemURL` (WMTS `{level}/{row}/{col}`) into an XYZ
+ * template (`{z}/{y}/{x}`) by replacing the tokens. Returns null unless the URL is
+ * on Esri's official Wayback host and contains all three tokens exactly once.
+ */
+export function wmtsItemUrlToXyz(itemUrl: unknown): string | null {
+  if (typeof itemUrl !== "string" || !itemUrl.startsWith(WAYBACK_TILE_ORIGIN)) return null;
+  const tokens: Array<[string, string]> = [
+    ["{level}", "{z}"],
+    ["{row}", "{y}"],
+    ["{col}", "{x}"],
+  ];
+  if (tokens.some(([token]) => itemUrl.split(token).length !== 2)) return null;
+  return tokens.reduce((url, [token, xyz]) => url.replace(token, xyz), itemUrl);
+}
+
+/** True for an XYZ template on the official Wayback host with {z}, {y} and {x}. */
+export function isWaybackXyzTemplate(url: unknown): url is string {
+  return (
+    typeof url === "string" &&
+    url.startsWith(WAYBACK_TILE_ORIGIN) &&
+    ["{z}", "{y}", "{x}"].every((token) => url.split(token).length === 2)
+  );
+}
+
+/**
  * Parse Esri's waybackconfig.json into releases sorted newest first.
  * Entries without a numeric key or a parsable date are skipped. Returns [] for
  * unusable input so callers can fall back.
@@ -90,7 +129,8 @@ export function parseWaybackConfig(raw: unknown): WaybackRelease[] {
     if (typeof title !== "string") continue;
     const date = DATE_IN_TITLE.exec(title)?.[1];
     if (!date || !isValidIsoDate(date)) continue;
-    releases.push({ releaseNumber, date });
+    const tileUrl = wmtsItemUrlToXyz((value as { itemURL?: unknown }).itemURL);
+    releases.push(tileUrl ? { releaseNumber, date, tileUrl } : { releaseNumber, date });
   }
   return sortReleases(releases);
 }
@@ -188,7 +228,13 @@ export function buildQuickPicks(releases: readonly WaybackRelease[]): WaybackQui
   return picks;
 }
 
-export function waybackTileUrl(releaseNumber: number): string {
+/**
+ * XYZ tile template for a release: the converted `itemURL` from the config when
+ * present, otherwise the official template filled with the release number.
+ */
+export function waybackTileUrl(release: WaybackRelease | number): string {
+  if (typeof release !== "number" && isWaybackXyzTemplate(release.tileUrl)) return release.tileUrl;
+  const releaseNumber = typeof release === "number" ? release : release.releaseNumber;
   return WAYBACK_TILE_URL_TEMPLATE.replace("{releaseNum}", String(releaseNumber));
 }
 

@@ -1,12 +1,13 @@
 import {
   FALLBACK_WAYBACK_RELEASES,
+  isWaybackXyzTemplate,
   WAYBACK_CONFIG_URL,
   parseWaybackConfig,
   sortReleases,
   type WaybackRelease,
 } from "./waybackReleases";
 
-const CACHE_KEY = "landbd:wayback-config:v1";
+const CACHE_KEY = "landbd:wayback-config:v2";
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 8_000;
 
@@ -26,7 +27,9 @@ function readStored(): StoredConfig | null {
     if (!parsed || typeof parsed.fetchedAt !== "number" || !Array.isArray(parsed.releases)) return null;
     const releases = parsed.releases.filter(
       (item) => item && Number.isInteger(item.releaseNumber) && typeof item.date === "string",
-    );
+    ).map((item) => (isWaybackXyzTemplate(item.tileUrl)
+      ? { releaseNumber: item.releaseNumber, date: item.date, tileUrl: item.tileUrl }
+      : { releaseNumber: item.releaseNumber, date: item.date }));
     return releases.length ? { fetchedAt: parsed.fetchedAt, releases: sortReleases(releases) } : null;
   } catch {
     return null;
