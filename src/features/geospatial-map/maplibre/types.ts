@@ -74,10 +74,13 @@ export const BASEMAP_LAYER_IDS: Record<BasemapKey, string> = {
 
 export const VECTOR_LAYERS = {
   rsBoundaryFill: "vector-rs-boundary-fill",
+  rsBoundaryCasing: "vector-rs-boundary-casing",
   rsBoundaryLine: "vector-rs-boundary-line",
+  msBoundaryCasing: "vector-ms-boundary-casing",
   msBoundaryFill: "vector-ms-boundary-fill",
   msBoundaryLine: "vector-ms-boundary-line",
   selectedPlotFill: "vector-selected-plot-fill",
+  selectedPlotCasing: "vector-selected-plot-casing",
   selectedPlotLine: "vector-selected-plot-line",
   locationPoint: "vector-location-point",
   rsPlotLabels: "vector-rs-plot-labels",
@@ -116,7 +119,14 @@ export const RAJUK_START_ZOOM = 12;
 
 export const HISTORIC_2003_CENTER: LngLatTuple = [90.48911986, 23.82810618];
 export const HISTORIC_2003_ZOOM = 14;
-export const MIN_ZOOM_FOR_VECTOR = 14;
+/**
+ * Dag boundaries are drawn as vectors only from this zoom. Below it the RAJUK
+ * raster tiles show survey lines; above it a viewport holds few enough plots
+ * for the vector query to return every one of them.
+ */
+export const MIN_ZOOM_FOR_VECTOR = 16;
+/** Max plots per viewport request (server cap is 800). Truncated sets are not drawn. */
+export const VECTOR_PLOT_LIMIT = 800;
 export const GIS_REQUEST_TIMEOUT_MS = 15_000;
 export const GIS_TIMEOUT_MESSAGE = "নেটওয়ার্ক ধীরগতির কারণে অনুরোধ বাতিল হয়েছে";
 
@@ -124,13 +134,16 @@ const transparentTile =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 /** Esri Wayback raster source for one release (swapped in place via setTiles when the date changes). */
-export function waybackSourceDefinition(release: WaybackRelease): RasterSourceSpecification {
+export function waybackSourceDefinition(
+  release: WaybackRelease,
+  maxzoom: number = WAYBACK_MAX_NATIVE_ZOOM,
+): RasterSourceSpecification {
   return {
     type: "raster",
     tiles: [waybackTileUrl(release.releaseNumber)],
     tileSize: 256,
     attribution: waybackAttribution(release),
-    maxzoom: WAYBACK_MAX_NATIVE_ZOOM,
+    maxzoom,
   };
 }
 
@@ -163,7 +176,7 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
     ],
     tileSize: 256,
-    attribution: "© Esri",
+    attribution: "Esri, Maxar, Earthstar Geographics",
     maxzoom: 21,
   },
   sentinel2016: {

@@ -16,6 +16,12 @@ export const WAYBACK_TILE_URL_TEMPLATE =
 export const WAYBACK_ATTRIBUTION = "Esri, Maxar, Earthstar Geographics";
 /** Wayback World Imagery is cached to this level; deeper zooms are over-zoomed. */
 export const WAYBACK_MAX_NATIVE_ZOOM = 19;
+/**
+ * Older releases and rural areas often stop at level 17 (deeper tiles answer 404).
+ * When a deeper Wayback tile fails, both maps drop to this level and over-zoom it,
+ * so the historical basemap never turns into blank squares.
+ */
+export const WAYBACK_FALLBACK_NATIVE_ZOOM = 17;
 
 export type WaybackRelease = {
   /** Esri release number used in the tile URL. */

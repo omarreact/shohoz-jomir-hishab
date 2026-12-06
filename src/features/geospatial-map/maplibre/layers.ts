@@ -6,6 +6,14 @@ import type {
   SymbolLayerSpecification,
 } from "maplibre-gl";
 import {
+  PLOT_CASING_EXTRA_PX,
+  PLOT_CASING_OPACITY,
+  PLOT_FILL_OPACITY,
+  PLOT_LINE_COLORS,
+  SELECTED_LINE_EXTRA_PX,
+  plotLineWidthExpression,
+} from "./plotLineStyle";
+import {
   RASTER_LAYERS,
   RASTER_SOURCES,
   VECTOR_LAYERS,
@@ -19,30 +27,55 @@ export const VECTOR_LAYER_STYLES = {
     id: VECTOR_LAYERS.rsBoundaryFill,
     type: "fill",
     source: VECTOR_SOURCES.rsBoundary,
-    paint: { "fill-color": "#bfdbfe", "fill-opacity": 0.045 },
+    paint: { "fill-color": PLOT_LINE_COLORS.casing, "fill-opacity": PLOT_FILL_OPACITY },
   } satisfies FillLayerSpecification,
+  rsBoundaryCasing: {
+    id: VECTOR_LAYERS.rsBoundaryCasing,
+    type: "line",
+    source: VECTOR_SOURCES.rsBoundary,
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: {
+      "line-color": PLOT_LINE_COLORS.casing,
+      "line-width": plotLineWidthExpression(PLOT_CASING_EXTRA_PX) as unknown as number,
+      "line-opacity": PLOT_CASING_OPACITY,
+    },
+  } satisfies LineLayerSpecification,
   rsBoundaryLine: {
     id: VECTOR_LAYERS.rsBoundaryLine,
     type: "line",
     source: VECTOR_SOURCES.rsBoundary,
-    paint: { "line-color": "#181e1d", "line-width": 2.4, "line-opacity": 1 },
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#181e1d", "line-width": plotLineWidthExpression() as unknown as number, "line-opacity": 1 },
   } satisfies LineLayerSpecification,
   msBoundaryFill: {
     id: VECTOR_LAYERS.msBoundaryFill,
     type: "fill",
     source: VECTOR_SOURCES.msBoundary,
-    paint: { "fill-color": "#ddd6fe", "fill-opacity": 0.045 },
+    paint: { "fill-color": PLOT_LINE_COLORS.casing, "fill-opacity": PLOT_FILL_OPACITY },
   } satisfies FillLayerSpecification,
+  msBoundaryCasing: {
+    id: VECTOR_LAYERS.msBoundaryCasing,
+    type: "line",
+    source: VECTOR_SOURCES.msBoundary,
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: {
+      "line-color": PLOT_LINE_COLORS.casing,
+      "line-width": plotLineWidthExpression(PLOT_CASING_EXTRA_PX) as unknown as number,
+      "line-opacity": PLOT_CASING_OPACITY,
+    },
+  } satisfies LineLayerSpecification,
   msBoundaryLine: {
     id: VECTOR_LAYERS.msBoundaryLine,
     type: "line",
     source: VECTOR_SOURCES.msBoundary,
-    paint: { "line-color": "#dc2626", "line-width": 2.1, "line-opacity": 1 },
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: { "line-color": "#dc2626", "line-width": plotLineWidthExpression() as unknown as number, "line-opacity": 1 },
   } satisfies LineLayerSpecification,
   rsPlotLabels: {
     id: VECTOR_LAYERS.rsPlotLabels,
     type: "symbol",
     source: VECTOR_SOURCES.rsBoundary,
+    minzoom: 17,
     layout: {
       "text-field": ["coalesce", ["get", "label"], ["get", "rs_plot_no"], ["concat", "RS-", ["to-string", ["get", "plot_no"]]], ""],
       "text-size": 12,
@@ -56,6 +89,7 @@ export const VECTOR_LAYER_STYLES = {
     id: VECTOR_LAYERS.msPlotLabels,
     type: "symbol",
     source: VECTOR_SOURCES.msBoundary,
+    minzoom: 17,
     layout: {
       "text-field": ["coalesce", ["get", "label"], ["get", "ms_plot_no"], ["concat", "MS-", ["to-string", ["get", "plot_no"]]], ""],
       "text-size": 12,
@@ -71,11 +105,27 @@ export const VECTOR_LAYER_STYLES = {
     source: VECTOR_SOURCES.selectedPlot,
     paint: { "fill-color": ["case", ["==", ["get", "_layer_source"], "ms"], "#fecaca", "#cbd5e1"], "fill-opacity": 0.12 },
   } satisfies FillLayerSpecification,
+  selectedPlotCasing: {
+    id: VECTOR_LAYERS.selectedPlotCasing,
+    type: "line",
+    source: VECTOR_SOURCES.selectedPlot,
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: {
+      "line-color": PLOT_LINE_COLORS.casing,
+      "line-width": plotLineWidthExpression(PLOT_CASING_EXTRA_PX + SELECTED_LINE_EXTRA_PX) as unknown as number,
+      "line-opacity": 0.95,
+    },
+  } satisfies LineLayerSpecification,
   selectedPlotLine: {
     id: VECTOR_LAYERS.selectedPlotLine,
     type: "line",
     source: VECTOR_SOURCES.selectedPlot,
-    paint: { "line-color": ["case", ["==", ["get", "_layer_source"], "ms"], "#dc2626", "#181e1d"], "line-width": 4, "line-opacity": 1 },
+    layout: { "line-join": "round", "line-cap": "round" },
+    paint: {
+      "line-color": ["case", ["==", ["get", "_layer_source"], "ms"], "#dc2626", "#181e1d"],
+      "line-width": plotLineWidthExpression(SELECTED_LINE_EXTRA_PX) as unknown as number,
+      "line-opacity": 1,
+    },
   } satisfies LineLayerSpecification,
   locationPoint: {
     id: VECTOR_LAYERS.locationPoint,
