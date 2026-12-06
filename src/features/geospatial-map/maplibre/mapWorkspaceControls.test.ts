@@ -70,7 +70,7 @@ describe("LandBD map-first GIS workspace", () => {
     expect(controller).toContain('(["satellite", "light"] as BasemapKey[])');
     expect(controller).toContain("if (!map.getSource(sourceId))");
     expect(controller).toContain("BASEMAP_SOURCE_DEFINITIONS[basemap]");
-    expect(controller).toContain("waybackSourceDefinition(waybackRelease)");
+    expect(controller).toContain("waybackSourceDefinition(waybackRelease, waybackNativeZoomRef.current)");
     expect(controller).toContain("Historical sources are registered lazily");
   });
 
