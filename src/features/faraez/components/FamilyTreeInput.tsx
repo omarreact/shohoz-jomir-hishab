@@ -14,19 +14,19 @@ interface Props {
 }
 
 export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
-  const [openSection, setOpenSection] = useState<number>(0);
+  const [closedSections, setClosedSections] = useState<number[]>([1, 2, 3]);
 
-  const updateCount = (key: keyof HeirsInput, delta: number) => {
+  const updateCount = (key: keyof HeirsInput, delta: number, max: number) => {
     setHeirs((prev) => ({
       ...prev,
-      [key]: Math.max(0, prev[key] + delta),
+      [key]: Math.min(max, Math.max(0, prev[key] + delta)),
     }));
   };
 
   const groups = [
     {
       id: 0,
-      title: "প্রথম শ্রেণী (স্বামী/স্ত্রী, পিতা-মাতা, সন্তান)",
+      title: "স্বামী/স্ত্রী, পিতা-মাতা ও সন্তান",
       desc: "মৃত ব্যক্তির সবচেয়ে কাছের আত্মীয়",
       theme: "success",
       controls: [
@@ -41,8 +41,8 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
     },
     {
       id: 1,
-      title: "দ্বিতীয় শ্রেণী (দাদা-দাদি, নানি)",
-      desc: "পিতা-মাতা জীবিত না থাকলে এরা অংশ পান",
+      title: "দাদা-দাদি ও নানি",
+      desc: "পিতামহ ও মাতামহীর তথ্য",
       theme: "primary",
       controls: [
         { key: "paternalGrandFather", label: "দাদা", max: 1 },
@@ -52,8 +52,8 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
     },
     {
       id: 2,
-      title: "তৃতীয় শ্রেণী (ভাই-বোন ও তাদের সন্তান)",
-      desc: "পিতা বা পুত্র না থাকলে এরা অংশ পান",
+      title: "ভাই-বোন ও তাঁদের সন্তান",
+      desc: "ভাই-বোন ও তাঁদের বংশধর — যোগ্যতা হিসাবের সময় নির্ধারিত হবে",
       theme: "warning",
       controls: [
         { key: "fullBrothers", label: "সহোদর ভাই", max: 20 },
@@ -70,8 +70,8 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
     },
     {
       id: 3,
-      title: "চতুর্থ শ্রেণী (চাচা ও তাদের বংশধর)",
-      desc: "পূর্ববর্তী পুরুষ ওয়ারিশ না থাকলে এরা অংশ পান",
+      title: "চাচা ও তাঁদের বংশধর",
+      desc: "দূরবর্তী আত্মীয় — যোগ্যতা হিসাবের সময় নির্ধারিত হবে",
       theme: "danger",
       controls: [
         { key: "fullPaternalUncle", label: "চাচা", max: 20 },
@@ -86,53 +86,52 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
     }
   ];
 
-  const totalSelected = Object.values(heirs).reduce((a, b) => a + b, 0);
+  const totalSelected = Object.values(heirs).reduce((a, b) => a + b, 0) - heirs.deadSons - heirs.deadDaughters;
 
   return (
-    <Card className="mb-4">
-      <CardHeader className="bg-[var(--primary)] text-[var(--primary-foreground)] px-4 py-4 rounded-t-xl flex flex-col items-start gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <CardTitle className="text-lg flex items-center m-0">
-          <Users size={18} className="mr-2" /> 
-          <span>ওয়ারিশ/উত্তরাধিকারী নির্বাচন করুন</span>
+    <Card className="mb-0">
+      <CardHeader className="bg-[var(--primary)] text-[var(--primary-foreground)] !px-3 !py-3 rounded-t-xl !flex-row !items-center justify-between gap-2 !space-y-0 sm:!p-4">
+        <CardTitle className="!text-base !text-white flex min-w-0 items-center m-0 sm:!text-lg">
+          <Users size={18} className="mr-2 shrink-0" /> 
+          <span>ওয়ারিশ নির্বাচন</span>
         </CardTitle>
-        <div className="bg-[var(--card-bg)] text-[var(--primary)] px-3 py-1.5 rounded-full text-sm font-bold shadow-sm flex items-center">
-          <UserCheck size={14} className="mr-1.5" /> মোট নির্বাচিত: {toBn(totalSelected)} জন
+        <div className="bg-[var(--card-bg)] text-[var(--primary)] shrink-0 px-2 py-1 rounded-lg text-xs font-bold flex items-center">
+          <UserCheck size={14} className="mr-1.5" /> জীবিত: {toBn(totalSelected)} জন
         </div>
       </CardHeader>
       
-      <CardContent className="bg-muted/30 p-4 md:p-6 space-y-4">
+      <CardContent className="bg-white !p-2 sm:!p-4 space-y-2 sm:space-y-3">
         {groups.map((group) => {
-          const isOpen = openSection === group.id;
-          const hasSelectedInGroup = group.controls.some(ctrl => heirs[ctrl.key as keyof HeirsInput] > 0);
+          const isOpen = !closedSections.includes(group.id);
+          const groupCount = group.controls.reduce((sum, ctrl) => sum + heirs[ctrl.key as keyof HeirsInput], 0);
 
           return (
-            <Card key={group.id} className="overflow-hidden border-border shadow-sm">
+            <Card key={group.id} className="overflow-hidden border-border !shadow-none">
               <button
                 type="button"
                 aria-expanded={isOpen}
                 aria-controls={`faraez-heirs-group-${group.id}`}
-                onClick={() => setOpenSection(isOpen ? -1 : group.id)}
-                className={`w-full min-h-14 text-left flex justify-between items-center gap-3 p-4 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
-                  isOpen ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted/50"
+                onClick={() => setClosedSections(prev => isOpen ? [...prev, group.id] : prev.filter(id => id !== group.id))}
+                className={`w-full min-h-14 text-left flex justify-between items-center gap-2 p-2.5 sm:p-4 transition-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${
+                  isOpen ? "bg-[var(--brand-green-faint)] text-primary" : "bg-card text-foreground hover:bg-muted/50"
                 }`}
               >
-                <div>
-                  <h6 className="font-bold mb-1 flex items-center text-base">
+                <div className="min-w-0 flex-1">
+                  <h6 className="font-bold flex items-center text-sm sm:text-base">
                     {group.title} 
-                    {!isOpen && hasSelectedInGroup && (
-                      <span className="w-2 h-2 rounded-full bg-primary ml-2"></span>
-                    )}
+                    
                   </h6>
-                  <small className={isOpen ? "text-primary-foreground/80" : "text-muted-foreground"} style={{ fontSize: "14px" }}>
+                  <small className="hidden sm:block text-muted-foreground text-xs">
                     {group.desc}
                   </small>
                 </div>
-                {isOpen ? <ChevronUp size={20} /> : <ChevronDown size={20} className="text-muted-foreground" />}
+                <span className="shrink-0 rounded-md bg-white border border-border px-2 py-1 text-xs font-bold">{toBn(groupCount)} জন</span>
+                {isOpen ? <ChevronUp size={18} className="shrink-0" /> : <ChevronDown size={18} className="shrink-0 text-muted-foreground" />}
               </button>
 
               {isOpen && (
-                <div id={`faraez-heirs-group-${group.id}`} className="p-3 sm:p-4 bg-card border-t border-border animate-in slide-in-from-top-2">
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div id={`faraez-heirs-group-${group.id}`} className="p-1.5 sm:p-3 bg-card border-t border-border">
+                  <div className="grid grid-cols-1 gap-1 sm:gap-2 md:grid-cols-2 xl:grid-cols-3">
                     {group.controls.map((ctrl) => {
                       const count = heirs[ctrl.key as keyof HeirsInput];
                       const isActive = count > 0;
@@ -140,30 +139,30 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
                       return (
                         <div 
                           key={ctrl.key} 
-                          className={`flex min-w-0 flex-wrap items-center justify-between gap-3 p-3 rounded-lg border transition-all ${
-                            isActive ? "border-primary bg-primary/5 shadow-sm" : "border-border bg-background"
+                          className={`flex min-w-0 items-center justify-between gap-1.5 px-2 py-1 rounded-lg border transition-colors sm:gap-3 sm:p-3 ${
+                            isActive ? "border-primary/40 bg-primary/5" : "border-transparent bg-[var(--canvas)]"
                           }`}
                         >
-                          <span className={`min-w-0 flex-1 font-semibold text-base ${isActive ? "text-primary" : "text-muted-foreground"}`}>
+                          <span className={`min-w-0 flex-1 break-words font-semibold text-sm sm:text-base ${isActive ? "text-primary" : "text-muted-foreground"}`}>
                             {ctrl.label}
                           </span>
                           
-                          <div className="flex items-center bg-background rounded-full border border-border shadow-sm p-1">
+                          <div className="flex shrink-0 items-center bg-white rounded-lg border border-border">
                             <Button
                               variant="ghost"
                               size="icon"
                               type="button"
                               aria-label={`${ctrl.label} একজন কমান`}
-                              onClick={() => updateCount(ctrl.key as keyof HeirsInput, -1)}
+                              onClick={() => updateCount(ctrl.key as keyof HeirsInput, -1, ctrl.max)}
                               disabled={count === 0}
-                              className={`min-h-11 min-w-11 rounded-full ${
+                              className={`!h-11 !w-11 min-h-11 min-w-11 rounded-md ${
                                 count === 0 ? "text-muted-foreground opacity-50" : "text-destructive hover:bg-destructive/10 hover:text-destructive"
                               }`}
                             >
-                              <Minus size={14} />
+                              <Minus size={16} />
                             </Button>
                             
-                            <span className="font-bold text-center w-8 text-sm">
+                            <span className="font-bold text-center w-7 text-sm tabular-nums">
                               {toBn(count)}
                             </span>
                             
@@ -172,9 +171,9 @@ export default function FamilyTreeInput({ heirs, setHeirs, gender }: Props) {
                               size="icon"
                               type="button"
                               aria-label={`${ctrl.label} একজন যোগ করুন`}
-                              onClick={() => updateCount(ctrl.key as keyof HeirsInput, 1)}
+                              onClick={() => updateCount(ctrl.key as keyof HeirsInput, 1, ctrl.max)}
                               disabled={count >= ctrl.max}
-                              className={`min-h-11 min-w-11 rounded-full ${
+                              className={`!h-11 !w-11 min-h-11 min-w-11 rounded-md ${
                                 count >= ctrl.max ? "text-muted-foreground opacity-50" : "text-success hover:bg-success/10 hover:text-success"
                               }`}
                             >

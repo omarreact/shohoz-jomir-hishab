@@ -53,6 +53,8 @@ export interface HeirResult {
   heirType: string;
   count: number;
   fraction: number;
+  /** Exact per-person fraction from the Muslim engine, serialized for history. */
+  exactFraction?: string;
   totalShare: number;
   reasoning: string;
   assets: { land: number; gold: number; cash: number; total?: number };
