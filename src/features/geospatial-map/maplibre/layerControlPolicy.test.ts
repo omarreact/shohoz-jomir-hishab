@@ -1,4 +1,8 @@
 import {
+  DEFAULT_SURVEY_LAYER,
+  SURVEY_LAYER_OPTIONS,
+  applySurveyLayer,
+  surveyLayerFromVisibility,
   canToggleRasterLayer,
   defaultRasterLayerVisibility,
   hideAvailableRasterLayers,
@@ -22,7 +26,7 @@ describe("GIS layer checkbox access and visibility", () => {
   });
 
   it("unchecks RS/MS independently without mutating state or advancing privileges", () => {
-    const start = defaultRasterLayerVisibility(false);
+    const start = { ...defaultRasterLayerVisibility(false), ms: true };
     const next = setRasterLayerVisibility(start, "rs", false, false);
     expect(next.rs).toBe(false);
     expect(next.ms).toBe(true);
@@ -31,7 +35,7 @@ describe("GIS layer checkbox access and visibility", () => {
   });
 
   it("hides only permitted public layers when visitor presses all off", () => {
-    const start = { ...PUBLIC_LAYER_VISIBILITY, dap: true, flood: true };
+    const start = { ...PUBLIC_LAYER_VISIBILITY, ms: true, dap: true, flood: true };
     const next = hideAvailableRasterLayers(start, false);
     expect(next.rs).toBe(false);
     expect(next.ms).toBe(false);
@@ -56,5 +60,25 @@ describe("GIS layer checkbox access and visibility", () => {
     expect(shouldShowSurveyBoundary(false, true)).toBe(false);
     expect(shouldShowSurveyBoundary(true, false)).toBe(false);
     expect(shouldShowSurveyBoundary(true, true)).toBe(true);
+  });
+
+  it("opens on RS only and keeps every other overlay off by default", () => {
+    expect(DEFAULT_SURVEY_LAYER).toBe("rs");
+    for (const isAdvanced of [false, true]) {
+      const visible = defaultRasterLayerVisibility(isAdvanced);
+      expect(visible).toEqual({ dap: false, rs: true, ms: false, flood: false, boundary: false, transport: false });
+    }
+    expect(surveyLayerFromVisibility(defaultRasterLayerVisibility(false))).toBe("rs");
+  });
+
+  it("offers only RS / MS / RS + MS in the জরিপ স্তর control", () => {
+    expect(SURVEY_LAYER_OPTIONS.map((option) => option.label)).toEqual(["RS", "MS", "RS + MS"]);
+    const start = defaultRasterLayerVisibility(true);
+    expect(applySurveyLayer(start, "ms")).toEqual({ ...start, rs: false, ms: true });
+    expect(applySurveyLayer(start, "all")).toEqual({ ...start, rs: true, ms: true });
+    expect(applySurveyLayer({ ...start, flood: true }, "rs")).toEqual({ ...start, flood: true, rs: true, ms: false });
+    expect(surveyLayerFromVisibility({ rs: false, ms: true })).toBe("ms");
+    expect(surveyLayerFromVisibility({ rs: true, ms: true })).toBe("all");
+    expect(surveyLayerFromVisibility({ rs: false, ms: false })).toBeNull();
   });
 });

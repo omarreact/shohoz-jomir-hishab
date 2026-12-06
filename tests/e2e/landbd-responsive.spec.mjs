@@ -216,7 +216,7 @@ test.describe("LandBD map-first geospatial workspace", () => {
     await expect(page.locator("#atlas-map-workspace-panel")).toBeHidden();
   });
 
-  test("historical imagery is explicit about NASA MODIS versus Google Earth", async ({ page }) => {
+  test("historical imagery tab offers Sentinel and Google Earth, and no NASA layers", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await allowFreeGisAccess(page);
     await goto(page, "/geospatial-map");
@@ -225,26 +225,16 @@ test.describe("LandBD map-first geospatial workspace", () => {
     await page.getByRole("button", { name: "ঐতিহাসিক স্যাটেলাইট" }).click();
     const panel = page.locator("#atlas-map-workspace-panel");
     await expect(panel).toBeVisible();
+    await expect(panel.getByText(/NASA|MODIS/i)).toHaveCount(0);
 
     const sentinel = panel.getByRole("button", { name: /Sentinel-(?:2|২) · (?:2016|২০১৬)/ });
-    const modis2003 = panel.getByRole("button", { name: /NASA MODIS · 2003|NASA MODIS · ২০০৩/ });
-    const modis2025 = panel.getByRole("button", { name: /NASA MODIS · 2025|NASA MODIS · ২০২৫/ });
     await expect(sentinel).toBeVisible();
-    await expect(modis2003).toBeVisible();
-    await expect(modis2025).toBeVisible();
     await sentinel.click();
     await expect(sentinel).toHaveAttribute("aria-pressed", "true");
-    await modis2003.click();
-    await expect(modis2003).toHaveAttribute("aria-pressed", "true");
-    await expect(sentinel).toHaveAttribute("aria-pressed", "false");
 
     const earthLink = panel.getByRole("link", { name: "Google Earth historical imagery খুলুন" });
     await expect(earthLink).toHaveAttribute("href", "https://earth.google.com/web/");
     await expect(earthLink).toHaveAttribute("target", "_blank");
-
-    await modis2025.click();
-    await expect(modis2025).toHaveAttribute("aria-pressed", "true");
-    await expect(modis2003).toHaveAttribute("aria-pressed", "false");
   });
 
   test("dag clicks replace a single popup without opening the sidebar", async ({ page }) => {

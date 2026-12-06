@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import * as maplibregl from "maplibre-gl";
 import { configureMapLibreWorker } from "./configureMapLibreWorker";
-import type { Map as MapLibreInstance } from "maplibre-gl";
+import type { Map as MapLibreInstance, RasterTileSource } from "maplibre-gl";
 import type { FeatureCollection, Geometry } from "geojson";
 import type { RajukPlotFeature } from "@/src/types/rajuk-runtime";
 import { useAuth } from "@/src/modules/auth/hooks/useAuth";
@@ -21,11 +21,13 @@ import {
   RAJUK_START_CENTER,
   RAJUK_START_ZOOM,
   MIN_ZOOM_FOR_VECTOR,
+  VECTOR_PLOT_LIMIT,
   RAJUK_RASTER_SOURCE_DEFINITIONS,
   RASTER_LAYERS,
   RASTER_SOURCES,
   VECTOR_LAYERS,
   VECTOR_SOURCES,
+  waybackSourceDefinition,
   type BasemapKey,
   type MapRasterKey,
 } from "./types";
@@ -47,10 +49,22 @@ import {
   type LayerKey,
   type Tab,
 } from "./mapConstants";
+import {
+  DEFAULT_WAYBACK_RELEASE,
+  WAYBACK_FALLBACK_NATIVE_ZOOM,
+  WAYBACK_MAX_NATIVE_ZOOM,
+  waybackTileUrl,
+  type WaybackRelease,
+} from "../wayback/waybackReleases";
 import MapLibreMapView from "./MapLibreMapView";
 import type { PlotSearchOptions } from "./RajukPlotFinder";
 import { bindMapViewport } from "./mapViewport";
-import { shouldShowSurveyBoundary } from "./layerControlPolicy";
+import {
+  applySurveyLayer,
+  shouldShowSurveyBoundary,
+  surveyLayerFromVisibility,
+  type SurveyLayer,
+} from "./layerControlPolicy";
 
 const EMPTY_GEOJSON = EMPTY_FEATURE_COLLECTION as FeatureCollection<Geometry>;
 
@@ -107,6 +121,24 @@ function buildDagPopupContent(feature: RajukPlotFeature): HTMLElement {
   return section;
 }
 
+/** Re-create the Wayback source/layer (same position, same visibility) with a new native max zoom. */
+function rebuildWaybackSource(map: MapLibreInstance, release: WaybackRelease, maxzoom: number) {
+  const sourceId = BASEMAP_SOURCE_IDS.wayback;
+  const layerId = BASEMAP_LAYER_IDS.wayback;
+  if (!map.getSource(sourceId)) return;
+  const visibility = map.getLayer(layerId) ? map.getLayoutProperty(layerId, "visibility") ?? "visible" : "none";
+  const style = map.getStyle();
+  const order = style?.layers?.map((layer) => layer.id) ?? [];
+  const index = order.indexOf(layerId);
+  const beforeId = index >= 0 ? order[index + 1] : undefined;
+  if (map.getLayer(layerId)) map.removeLayer(layerId);
+  map.removeSource(sourceId);
+  map.addSource(sourceId, waybackSourceDefinition(release, maxzoom));
+  if (index >= 0) {
+    map.addLayer({ ...BASEMAP_RASTER_LAYERS.wayback, layout: { visibility } }, beforeId && map.getLayer(beforeId) ? beforeId : undefined);
+  }
+}
+
 export default function MapLibreMap() {
   const router = useRouter();
   const { isLoggedIn, loading: authLoading } = useAuth();
@@ -125,9 +157,17 @@ export default function MapLibreMap() {
   const [panelOpen, setPanelOpen] = useState(false);
   const [layers, setLayers] = useState<Record<LayerKey, boolean>>(PUBLIC_LAYER_VISIBILITY);
   const [opacity, setOpacity] = useState<Record<LayerKey, number>>(PUBLIC_LAYER_OPACITY);
+  const layersRef = useRef<Record<LayerKey, boolean>>(PUBLIC_LAYER_VISIBILITY);
+  const loadExtentRef = useRef<(() => void) | null>(null);
   const [showRsBoundary, setShowRsBoundary] = useState(true);
   const [showMsBoundary, setShowMsBoundary] = useState(true);
   const [basemap, setBasemap] = useState<BasemapKey>("satellite");
+  const [waybackRelease, setWaybackRelease] = useState<WaybackRelease>(DEFAULT_WAYBACK_RELEASE);
+  const waybackReleaseRef = useRef<WaybackRelease>(DEFAULT_WAYBACK_RELEASE);
+  useEffect(() => {
+    waybackReleaseRef.current = waybackRelease;
+  }, [waybackRelease]);
+  const waybackNativeZoomRef = useRef<number>(WAYBACK_MAX_NATIVE_ZOOM);
   const [plotNo, setPlotNo] = useState("");
   const [searching, setSearching] = useState(false);
   const [results, setResults] = useState<RajukPlotFeature[]>([]);
@@ -270,13 +310,18 @@ export default function MapLibreMap() {
           });
       });
       [
+        // Light casings go under every dark core line so plot lines never lose
+        // their halo to a neighbouring layer.
         VECTOR_LAYER_STYLES.rsBoundaryFill,
-        VECTOR_LAYER_STYLES.rsBoundaryLine,
         VECTOR_LAYER_STYLES.msBoundaryFill,
+        VECTOR_LAYER_STYLES.rsBoundaryCasing,
+        VECTOR_LAYER_STYLES.msBoundaryCasing,
+        VECTOR_LAYER_STYLES.rsBoundaryLine,
         VECTOR_LAYER_STYLES.msBoundaryLine,
         VECTOR_LAYER_STYLES.rsPlotLabels,
         VECTOR_LAYER_STYLES.msPlotLabels,
         VECTOR_LAYER_STYLES.selectedPlotFill,
+        VECTOR_LAYER_STYLES.selectedPlotCasing,
         VECTOR_LAYER_STYLES.selectedPlotLine,
         VECTOR_LAYER_STYLES.accuracyFill,
         VECTOR_LAYER_STYLES.accuracyLine,
@@ -330,6 +375,7 @@ export default function MapLibreMap() {
       })();
     };
 
+    loadExtentRef.current = () => void loadExtent();
     const handleMove = () => {
       if (extentTimerRef.current) window.clearTimeout(extentTimerRef.current);
       extentTimerRef.current = window.setTimeout(() => void loadExtent(), 300);
@@ -354,6 +400,7 @@ export default function MapLibreMap() {
 
     return () => {
       mapReadyRef.current = false;
+      loadExtentRef.current = null;
       if (extentTimerRef.current) window.clearTimeout(extentTimerRef.current);
       extentTimerRef.current = null;
       extentControllerRef.current?.abort();
@@ -382,7 +429,7 @@ export default function MapLibreMap() {
 
     async function loadExtent() {
       if (!mapReadyRef.current || map.getZoom() < MIN_ZOOM_FOR_VECTOR) {
-        setVectorStatus(map.getZoom() < MIN_ZOOM_FOR_VECTOR ? `দাগের সীমানা দেখতে জুম ${MIN_ZOOM_FOR_VECTOR}+ করুন` : "");
+        setVectorStatus(map.getZoom() < MIN_ZOOM_FOR_VECTOR ? `গাঢ় দাগের সীমানা দেখতে জুম ${MIN_ZOOM_FOR_VECTOR}+ করুন` : "");
         if (map.getZoom() < MIN_ZOOM_FOR_VECTOR) {
           updateSourceData(map, VECTOR_SOURCES.rsBoundary, EMPTY_GEOJSON);
           updateSourceData(map, VECTOR_SOURCES.msBoundary, EMPTY_GEOJSON);
@@ -395,6 +442,16 @@ export default function MapLibreMap() {
       extentControllerRef.current = controller;
       const requestId = ++extentRequestIdRef.current;
       const bounds = map.getBounds();
+      const wantRs = layersRef.current.rs;
+      const wantMs = layersRef.current.ms;
+      const clearKind = (kind: "rs" | "ms") =>
+        updateSourceData(map, kind === "rs" ? VECTOR_SOURCES.rsBoundary : VECTOR_SOURCES.msBoundary, EMPTY_GEOJSON);
+      if (!wantRs) clearKind("rs");
+      if (!wantMs) clearKind("ms");
+      if (!wantRs && !wantMs) {
+        setVectorStatus("");
+        return;
+      }
       const query = (kind: "rs" | "ms") => {
         const params = new URLSearchParams({
           action: "extent",
@@ -403,7 +460,7 @@ export default function MapLibreMap() {
           ymin: String(bounds.getSouth()),
           xmax: String(bounds.getEast()),
           ymax: String(bounds.getNorth()),
-          limit: "400",
+          limit: String(VECTOR_PLOT_LIMIT),
         });
         return fetchWithTimeout(`/api/rajuk/query?${params.toString()}`, {}, controller.signal).then(async (response) => {
           if (!response.ok)
@@ -414,13 +471,22 @@ export default function MapLibreMap() {
 
       setVectorStatus("দাগের সীমানা লোড হচ্ছে…");
       try {
-        const [rs, ms] = await Promise.all([query("rs"), query("ms")]);
+        const empty = { features: [] as RajukPlotFeature[] };
+        const [rs, ms] = await Promise.all([wantRs ? query("rs") : empty, wantMs ? query("ms") : empty]);
         if (controller.signal.aborted || requestId !== extentRequestIdRef.current || !mapReadyRef.current) return;
         const rsFeatures = sanitizeRajukFeatures(Array.isArray(rs.features) ? rs.features : []);
         const msFeatures = sanitizeRajukFeatures(Array.isArray(ms.features) ? ms.features : []);
-        updateSourceData(map, VECTOR_SOURCES.rsBoundary, featuresToFc(rsFeatures) as FeatureCollection<Geometry>);
-        updateSourceData(map, VECTOR_SOURCES.msBoundary, featuresToFc(msFeatures) as FeatureCollection<Geometry>);
-        setVectorStatus(`${rsFeatures.length + msFeatures.length}টি দাগ লোড হয়েছে`);
+        // A capped result would draw thick lines on only some plots of the view.
+        // Keep the complete raster tiles instead and ask for a closer zoom.
+        const rsTruncated = rsFeatures.length >= VECTOR_PLOT_LIMIT;
+        const msTruncated = msFeatures.length >= VECTOR_PLOT_LIMIT;
+        updateSourceData(map, VECTOR_SOURCES.rsBoundary, featuresToFc(rsTruncated ? [] : rsFeatures) as FeatureCollection<Geometry>);
+        updateSourceData(map, VECTOR_SOURCES.msBoundary, featuresToFc(msTruncated ? [] : msFeatures) as FeatureCollection<Geometry>);
+        setVectorStatus(
+          rsTruncated || msTruncated
+            ? "এই এলাকায় অনেক দাগ আছে; গাঢ় সীমানা দেখতে আরও জুম করুন"
+            : `${rsFeatures.length + msFeatures.length}টি দাগ লোড হয়েছে`,
+        );
       } catch (error) {
         if (controller.signal.aborted || requestId !== extentRequestIdRef.current) return;
         logger.warn("RAJUK extent load failed", error);
@@ -436,7 +502,10 @@ export default function MapLibreMap() {
     const sourceId = BASEMAP_SOURCE_IDS[basemap];
     const layerId = BASEMAP_LAYER_IDS[basemap];
     if (!map.getSource(sourceId)) {
-      map.addSource(sourceId, BASEMAP_SOURCE_DEFINITIONS[basemap]);
+      map.addSource(
+        sourceId,
+        basemap === "wayback" ? waybackSourceDefinition(waybackRelease, waybackNativeZoomRef.current) : BASEMAP_SOURCE_DEFINITIONS[basemap],
+      );
     }
     if (!map.getLayer(layerId)) {
       const beforeId = map.getLayer(RASTER_LAYERS.dap)
@@ -460,7 +529,44 @@ export default function MapLibreMap() {
     });
     // Historical sources are registered lazily. Selected parcel, zoom, bearing
     // and RS/MS overlays stay untouched during basemap/year changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- release changes are handled by the effect below
   }, [basemap, mapReady]);
+
+  // Changing the Wayback date swaps the tile URL on the existing source in place:
+  // no map reload, and the layer keeps its position beneath the RAJUK overlays.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const source = map.getSource(BASEMAP_SOURCE_IDS.wayback) as RasterTileSource | undefined;
+    if (!source || typeof source.setTiles !== "function") return;
+    if (waybackNativeZoomRef.current !== WAYBACK_MAX_NATIVE_ZOOM) {
+      // A new date gets a fresh chance at full resolution.
+      rebuildWaybackSource(map, waybackRelease, WAYBACK_MAX_NATIVE_ZOOM);
+      waybackNativeZoomRef.current = WAYBACK_MAX_NATIVE_ZOOM;
+      return;
+    }
+    const url = waybackTileUrl(waybackRelease.releaseNumber);
+    if (source.tiles?.[0] === url) return;
+    source.setTiles([url]);
+  }, [waybackRelease, mapReady]);
+
+  // Older/rural Wayback releases stop at level 17 and answer 404 deeper down.
+  // On the first failed Wayback tile, rebuild the source capped at that level so
+  // MapLibre over-zooms real imagery instead of leaving blank squares.
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || !mapReady) return;
+    const onError = (event: object) => {
+      if ((event as { sourceId?: string }).sourceId !== BASEMAP_SOURCE_IDS.wayback) return;
+      if (waybackNativeZoomRef.current === WAYBACK_FALLBACK_NATIVE_ZOOM) return;
+      waybackNativeZoomRef.current = WAYBACK_FALLBACK_NATIVE_ZOOM;
+      rebuildWaybackSource(map, waybackReleaseRef.current, WAYBACK_FALLBACK_NATIVE_ZOOM);
+    };
+    map.on("error", onError);
+    return () => {
+      map.off("error", onError);
+    };
+  }, [mapReady]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -477,17 +583,32 @@ export default function MapLibreMap() {
     const msBoundariesVisible = shouldShowSurveyBoundary(layers.ms, showMsBoundary);
     if (map.getLayer(VECTOR_LAYERS.rsBoundaryFill))
       map.setLayoutProperty(VECTOR_LAYERS.rsBoundaryFill, "visibility", rsBoundariesVisible ? "visible" : "none");
+    if (map.getLayer(VECTOR_LAYERS.rsBoundaryCasing))
+      map.setLayoutProperty(VECTOR_LAYERS.rsBoundaryCasing, "visibility", rsBoundariesVisible ? "visible" : "none");
     if (map.getLayer(VECTOR_LAYERS.rsBoundaryLine))
       map.setLayoutProperty(VECTOR_LAYERS.rsBoundaryLine, "visibility", rsBoundariesVisible ? "visible" : "none");
     if (map.getLayer(VECTOR_LAYERS.rsPlotLabels))
       map.setLayoutProperty(VECTOR_LAYERS.rsPlotLabels, "visibility", rsBoundariesVisible ? "visible" : "none");
     if (map.getLayer(VECTOR_LAYERS.msBoundaryFill))
       map.setLayoutProperty(VECTOR_LAYERS.msBoundaryFill, "visibility", msBoundariesVisible ? "visible" : "none");
+    if (map.getLayer(VECTOR_LAYERS.msBoundaryCasing))
+      map.setLayoutProperty(VECTOR_LAYERS.msBoundaryCasing, "visibility", msBoundariesVisible ? "visible" : "none");
     if (map.getLayer(VECTOR_LAYERS.msBoundaryLine))
       map.setLayoutProperty(VECTOR_LAYERS.msBoundaryLine, "visibility", msBoundariesVisible ? "visible" : "none");
     if (map.getLayer(VECTOR_LAYERS.msPlotLabels))
       map.setLayoutProperty(VECTOR_LAYERS.msPlotLabels, "visibility", msBoundariesVisible ? "visible" : "none");
   }, [layers, opacity, showRsBoundary, showMsBoundary, mapReady]);
+
+  // Fetch (or drop) RS/MS dag lines whenever the survey layer choice changes.
+  useEffect(() => {
+    layersRef.current = layers;
+    if (mapReady) loadExtentRef.current?.();
+  }, [layers.rs, layers.ms, mapReady]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const surveyLayer = surveyLayerFromVisibility(layers);
+  const changeSurveyLayer = useCallback((next: SurveyLayer) => {
+    setLayers((current) => applySurveyLayer(current, next));
+  }, []);
 
   const searchPlots = useCallback(async (options?: PlotSearchOptions) => {
     const raw = plotNo.trim().replace(/[০-৯]/g, (digit) => String(digit.charCodeAt(0) - 0x09e6));
@@ -594,6 +715,8 @@ export default function MapLibreMap() {
       vectorStatus={vectorStatus}
       basemap={basemap}
       setBasemap={setBasemap}
+      waybackRelease={waybackRelease}
+      setWaybackRelease={setWaybackRelease}
       plotNo={plotNo}
       setPlotNo={setPlotNo}
       searching={searching}
@@ -608,6 +731,8 @@ export default function MapLibreMap() {
       setLayers={setLayers}
       opacity={opacity}
       setOpacity={setOpacity}
+            surveyLayer={surveyLayer}
+            setSurveyLayer={changeSurveyLayer}
             setShowRsBoundary={setShowRsBoundary}
             setShowMsBoundary={setShowMsBoundary}
       results={results}
