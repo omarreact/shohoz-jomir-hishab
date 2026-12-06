@@ -1,5 +1,10 @@
 name: LandBD Production Smoke (Read Only)
 
+# Production runs on the Cloudflare Worker `landbd-app` (Workers Builds deploys
+# every push to main in roughly 4 minutes). The Worker reports `commit: "local"`,
+# so this smoke cannot match the exact SHA. Instead it gives the deploy time to
+# land, then checks health plus the key public routes, read-only.
+
 on:
   push:
     branches: [main]
@@ -8,11 +13,17 @@ on:
       - "src/**"
       - "proxy.ts"
       - "next.config.ts"
-      - "vercel.json"
+      - "wrangler.jsonc"
       - "package.json"
       - "package-lock.json"
+      - "scripts/cloudflare-vinext-deploy.mjs"
       - ".github/workflows/landbd-production-smoke.yml"
   workflow_dispatch:
+    inputs:
+      initial_wait_seconds:
+        description: "Seconds to wait before the first check (Cloudflare deploy time)"
+        required: false
+        default: "0"
 
 permissions:
   contents: read
@@ -24,60 +35,82 @@ concurrency:
 jobs:
   production-health:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
-      - name: Wait for the exact main commit to become healthy on Vercel
+      - name: Check Cloudflare production health and key routes
         env:
           LANDBD_ORIGIN: https://landbd.pincodeit.com
-          EXPECTED_COMMIT: ${{ github.sha }}
+          # Push runs wait for Workers Builds (~4 min); manual runs default to no wait.
+          INITIAL_WAIT_SECONDS: ${{ github.event_name == 'push' && '300' || inputs.initial_wait_seconds || '0' }}
         run: |
           node --input-type=module <<'NODE'
           const origin = process.env.LANDBD_ORIGIN;
-          const expected = process.env.EXPECTED_COMMIT;
-          const attempts = 36;
+          const initialWait = Number(process.env.INITIAL_WAIT_SECONDS || 0);
+          const attempts = 18;
           const delayMs = 10_000;
-
           const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-          for (let attempt = 1; attempt <= attempts; attempt += 1) {
-            try {
-              const response = await fetch(origin + "/api/health", {
+          // [path, acceptable HTTP statuses]
+          const routes = [
+            ["/", [200]],
+            ["/geospatial-map", [200]],
+            ["/plot-profile", [200]],
+            ["/login", [200]],
+            ["/blog", [200]],
+            ["/admin", [200, 302, 303, 307, 308]],
+            ["/api/admin/settings", [401, 403]],
+          ];
+
+          async function check() {
+            const failures = [];
+            const health = await fetch(origin + "/api/health", {
+              cache: "no-store",
+              headers: { Accept: "application/json" },
+              signal: AbortSignal.timeout(15_000),
+            });
+            const payload = health.ok ? await health.json().catch(() => null) : null;
+            const healthy = Boolean(
+              payload &&
+              payload.success === true &&
+              payload.service === "landbd" &&
+              payload.status === "ok" &&
+              payload.platform === "cloudflare-workers" &&
+              payload.environment === "production"
+            );
+            console.log("health", { http: health.status, healthy, platform: payload?.platform ?? null });
+            if (!healthy) failures.push(`/api/health HTTP ${health.status} payload ${JSON.stringify(payload)}`);
+
+            for (const [path, ok] of routes) {
+              const response = await fetch(origin + path, {
                 cache: "no-store",
-                headers: { Accept: "application/json" },
-                signal: AbortSignal.timeout(12_000),
+                redirect: "manual",
+                signal: AbortSignal.timeout(20_000),
               });
-              const payload = response.ok ? await response.json().catch(() => null) : null;
-              const valid = Boolean(
-                payload &&
-                payload.success === true &&
-                payload.service === "landbd" &&
-                payload.status === "ok" &&
-                payload.platform === "vercel" &&
-                payload.environment === "production" &&
-                typeof payload.commit === "string"
-              );
-
-              console.log("production health", {
-                attempt,
-                http: response.status,
-                valid,
-                servingCommit: valid ? payload.commit.slice(0, 12) : null,
-                expectedCommit: expected.slice(0, 12),
-              });
-
-              if (valid && payload.commit === expected) {
-                console.log("PASS: production is serving the exact GitHub main commit.");
-                process.exit(0);
-              }
-            } catch (error) {
-              console.log("production health", {
-                attempt,
-                networkError: error?.name || "unknown",
-              });
+              const pass = ok.includes(response.status);
+              console.log(`${pass ? "PASS" : "FAIL"} ${path} HTTP ${response.status}`);
+              if (!pass) failures.push(`${path} HTTP ${response.status} (expected ${ok.join("/")})`);
             }
-
-            if (attempt < attempts) await sleep(delayMs);
+            return failures;
           }
 
-          throw new Error("Production did not become healthy on the expected main commit within the smoke window.");
+          if (initialWait > 0) {
+            console.log(`Waiting ${initialWait}s for the Cloudflare deploy to land...`);
+            await sleep(initialWait * 1000);
+          }
+
+          let failures = [];
+          for (let attempt = 1; attempt <= attempts; attempt += 1) {
+            try {
+              failures = await check();
+            } catch (error) {
+              failures = [`network error: ${error?.name || "unknown"} ${error?.message || ""}`];
+            }
+            if (!failures.length) {
+              console.log("PASS: Cloudflare production is healthy and key routes respond.");
+              process.exit(0);
+            }
+            console.log(`attempt ${attempt}/${attempts} failed:`, failures);
+            if (attempt < attempts) await sleep(delayMs);
+          }
+          throw new Error("Production smoke failed: " + failures.join("; "));
           NODE
