@@ -11,7 +11,8 @@ import {
   Loader2,
   Check,
 } from "lucide-react";
-import { optimizeCloudinaryUrl } from "@/src/shared/utils";
+import BlogCoverImage from "@/src/features/blog/components/BlogCoverImage";
+import { resolveBlogCover } from "@/src/features/blog/blogCovers";
 import TableOfContents from "@/src/features/blog/components/TableOfContents";
 import NewsletterCta from "@/src/features/blog/components/NewsletterCta";
 import BlogCard, { BlogPost } from "@/src/features/blog/components/BlogCard";
@@ -76,9 +77,7 @@ function apiBlogToPost(b: ApiBlog): PostData {
       : "",
     readingTime: b.readingTime || "৫ মিনিট পাঠ",
     author: { name: b.author || "অ্যাডমিন", role: "কন্টেন্ট রাইটার", avatar: "" },
-    coverImage:
-      b.coverImage ||
-      "https://images.unsplash.com/photo-1524813686514-a57563d77965?q=80&w=1200&auto=format&fit=crop",
+    coverImage: resolveBlogCover(b.coverImage),
     category: b.category || "সাধারণ",
     categorySlug: b.categorySlug || "general",
     content: sanitizeBlogHtml((b as any).content || ""),
@@ -120,7 +119,8 @@ export default function SingleBlogPage() {
     // Prefer id lookup (short stable URL), then legacy slug query
     fetch(`/api/blogs/${encodeURIComponent(paramKey)}`)
       .then((r) => {
-        if (r.status === 404) {
+        // 404 = not an id; 5xx = id lookup failed. In both cases try the legacy slug query.
+        if (r.status === 404 || r.status >= 500) {
           return fetch(`/api/blogs?slug=${encodeURIComponent(paramKey)}`);
         }
         return r;
@@ -159,8 +159,7 @@ export default function SingleBlogPage() {
                       title: b.title,
                       excerpt: toPlainText(b.excerpt || ""),
                       coverImage:
-                        b.coverImage ||
-                        "https://images.unsplash.com/photo-1524813686514-a57563d77965?q=80&w=1200&auto=format&fit=crop",
+                        resolveBlogCover(b.coverImage),
                       author: b.author || "অ্যাডমিন",
                       date: b.createdAt
                         ? new Date(b.createdAt).toLocaleDateString("bn-BD", {
@@ -285,13 +284,10 @@ export default function SingleBlogPage() {
       <ReadingProgress />
 
       <header className="relative overflow-hidden border-b border-slate-200/80 dark:border-slate-800">
-        <div
-          className="absolute inset-0 opacity-[0.12] dark:opacity-[0.18]"
-          style={{
-            backgroundImage: `url(${optimizeCloudinaryUrl(post.coverImage, 1400)})`,
-            backgroundSize: "cover",
-            backgroundPosition: "center",
-          }}
+        <BlogCoverImage
+          src={post.coverImage}
+          alt=""
+          className="absolute inset-0 h-full w-full object-cover opacity-[0.12] dark:opacity-[0.18]"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-slate-50/90 via-slate-50/95 to-slate-50 dark:from-slate-950/90 dark:via-slate-950/95 dark:to-slate-950" />
 
@@ -340,10 +336,10 @@ export default function SingleBlogPage() {
           <div className="lg:col-span-8">
             {post.coverImage && (
               <div className="mb-6 overflow-hidden rounded-2xl border border-slate-200 shadow-sm dark:border-slate-800">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={optimizeCloudinaryUrl(post.coverImage, 1200)}
+                <BlogCoverImage
+                  src={post.coverImage}
                   alt={post.title}
+                  loading="eager"
                   className="h-48 w-full object-cover sm:h-64 md:h-72"
                 />
               </div>

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyStaffAuth } from "@/src/modules/auth/serverAuth";
+import { resolveBlogCover } from "@/src/features/blog/blogCovers";
 import { STATIC_BLOG_POSTS, getStaticBlogBySlug } from "@/src/features/blog/content/static-posts";
 import { blogWriteSchema } from "@/src/features/blog/adminBlogSchema";
 import { adminErrorStatus, protectAdminMutation, recordAdminAudit } from "@/src/modules/security/adminSecurity";
@@ -64,6 +65,7 @@ function cleanListItem(b: {
 }) {
   return {
     ...b,
+    coverImage: resolveBlogCover(b.coverImage),
     excerpt: toPlainText(b.excerpt || ""),
     content: b.content !== undefined ? sanitizeBlogHtml(b.content) : undefined,
   };

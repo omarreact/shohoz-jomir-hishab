@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyAdminAuth, verifyStaffAuth } from "@/src/modules/auth/serverAuth";
+import { resolveBlogCover } from "@/src/features/blog/blogCovers";
 import { getStaticBlogBySlug } from "@/src/features/blog/content/static-posts";
 import { blogUpdateSchema } from "@/src/features/blog/adminBlogSchema";
 import { adminErrorStatus, protectAdminMutation, recordAdminAudit } from "@/src/modules/security/adminSecurity";
@@ -22,6 +23,7 @@ function generateSlug(text: string): string {
 function cleanBlog(blog: Record<string, unknown>) {
   return {
     ...blog,
+    coverImage: resolveBlogCover(typeof blog.coverImage === "string" ? blog.coverImage : null),
     excerpt: toPlainText(String(blog.excerpt ?? "")),
     content: sanitizeBlogHtml(String(blog.content ?? "")),
   };
@@ -53,6 +55,47 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
         success: true,
         data: { blog: cleanBlog({ ...staticPost, comments: [] }) },
       });
+    }
+
+    // Cloudflare Workers cannot run the firebase-admin SDK ("Code generation from
+    // strings disallowed"), which made /api/blogs/<firestoreId> return 500 and the
+    // post page show an error. Use the REST admin client there, like /api/blogs.
+    if (process.env.LANDBD_PLATFORM === "cloudflare-workers") {
+      const { adminGetFirestoreDocument, adminQueryFirestore, hasFirebaseRestAdminCredentials } =
+        await import("@/src/modules/database/firebaseRest");
+      if (!hasFirebaseRestAdminCredentials()) {
+        return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
+      }
+      const restDoc = await adminGetFirestoreDocument(`blogs/${id}`);
+      if (!restDoc) {
+        return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
+      }
+      if (restDoc.status !== "Published") {
+        try {
+          await verifyStaffAuth(req);
+        } catch {
+          return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
+        }
+      }
+      let restComments: Record<string, unknown>[] = [];
+      try {
+        restComments = await adminQueryFirestore("blogComments", [
+          { field: "blogId", op: "EQUAL", value: String(restDoc.id || id) },
+        ]);
+        restComments.sort(
+          (a, b) =>
+            new Date(String(b.createdAt || 0)).getTime() -
+            new Date(String(a.createdAt || 0)).getTime(),
+        );
+      } catch {
+        restComments = [];
+      }
+      const blog = cleanBlog({
+        ...restDoc,
+        id: String(restDoc.id || id),
+        comments: restComments,
+      });
+      return NextResponse.json({ success: true, data: { blog } }, { status: 200 });
     }
 
     const { collections } = await import("@/src/modules/database/firebaseAdmin");
