@@ -7,6 +7,7 @@ import { Search } from "lucide-react";
 import HeroBanner from "@/src/shared/ui/HeroBanner";
 import { STATIC_BLOG_POSTS } from "@/src/features/blog/content/static-posts";
 import { toPlainText } from "@/src/features/blog/sanitizeBlogText";
+import { resolveBlogCover } from "@/src/features/blog/blogCovers";
 
 type ApiBlog = {
   id: string;
@@ -28,9 +29,7 @@ function toBlogPost(b: ApiBlog): BlogPost {
     slug: b.slug || b.id,
     title: b.title,
     excerpt: toPlainText(b.excerpt || ""),
-    coverImage:
-      b.coverImage ||
-      "https://images.unsplash.com/photo-1524813686514-a57563d77965?q=80&w=1200&auto=format&fit=crop",
+    coverImage: resolveBlogCover(b.coverImage),
     author: b.author || "অ্যাডমিন",
     date: b.createdAt
       ? new Date(b.createdAt).toLocaleDateString("bn-BD", {
