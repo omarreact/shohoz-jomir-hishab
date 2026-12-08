@@ -91,7 +91,7 @@ export const LAND_SERVICES: readonly LandService[] = [
     englishLabel: "Porcha",
     href: FEATURE_ROUTES.documents,
     category: "খতিয়ান",
-    summary: "LandBD-এর পর্চা সেবা ও প্রাসঙ্গিক নথি প্রস্তুতির সুবিধা নিন।",
+    summary: "ল্যান্ডবিডি-এর পর্চা সেবা ও প্রাসঙ্গিক নথি প্রস্তুতির সুবিধা নিন।",
     description: "উপলভ্য রেকর্ড থেকে সুসংগঠিত পর্চা ফলাফল দেখুন এবং অনুমোদিত প্রবাহে নথি প্রস্তুত করুন।",
     highlights: ["পরিষ্কার নথি বিন্যাস", "রেকর্ডভিত্তিক তথ্য", "নিরাপদ সদস্য প্রবেশ"],
   },

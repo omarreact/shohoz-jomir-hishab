@@ -29,7 +29,7 @@ type Action = {
 
 const ACTIONS: Action[] = [
   {
-    label: "DLRMS খতিয়ান খুঁজুন",
+    label: "ডিএলআরএমএস খতিয়ান খুঁজুন",
     description: "জেলা, উপজেলা, মৌজা ও খতিয়ান নম্বর দিয়ে অনুসন্ধান",
     group: "রেকর্ড",
     href: FEATURE_ROUTES.dlrmsKhatian,
@@ -61,7 +61,7 @@ const ACTIONS: Action[] = [
     keywords: "inheritance faraez warish উত্তরাধিকার ফারায়েজ",
   },
   {
-    label: "RAJUK GIS মানচিত্র",
+    label: "রাজউক জিআইএস মানচিত্র",
     description: "প্লট, মৌজা, RS/MS ও উপলভ্য GIS স্তর দেখুন",
     group: "মানচিত্র",
     href: FEATURE_ROUTES.landMap,

@@ -32,19 +32,19 @@ export default function ForbiddenPage() {
         <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-red-50 text-red-600 ring-1 ring-red-100 sm:h-16 sm:w-16">
           <ShieldAlert size={30} />
         </div>
-        <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.18em] text-red-600">403</p>
+        <p className="mt-5 text-xs font-extrabold uppercase tracking-[0.18em] text-red-600">ত্রুটি ৪০৩</p>
         <h1 className="mt-2 text-2xl font-extrabold text-[var(--foreground)] sm:text-3xl">অ্যাক্সেস অনুমোদিত নয়</h1>
         <p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)] sm:text-base">
           এই অংশটি শুধুমাত্র অনুমোদিত অ্যাডমিন বা এডিটরদের জন্য। আপনার অ্যাকাউন্টের অনুমতি পরীক্ষা করুন।
         </p>
         {!loading && isLoggedIn ? (
           <div className="mt-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-left text-sm text-amber-950">
-            <p>বর্তমান যাচাইকৃত রোল: <strong>{user?.role || "User"}</strong></p>
+            <p>বর্তমান যাচাইকৃত রোল: <strong>{user?.role || "সাধারণ ব্যবহারকারী"}</strong></p>
             {!isStaffRole(user?.role) ? (
               <p className="mt-2 leading-6">
-                Admin Dashboard খুলতে Firebase Auth custom claims-এ
-                Super Admin, Admin অথবা Editor অনুমতি থাকতে হবে।
-                আগে এই অনুমতি থাকলে Super Admin-এর মাধ্যমে রোল যাচাই করুন।
+                অ্যাডমিন ড্যাশবোর্ড খুলতে আপনার অ্যাকাউন্টে সুপার অ্যাডমিন,
+                অ্যাডমিন অথবা এডিটর অনুমতি থাকতে হবে। আগে এই অনুমতি থাকলে
+                সুপার অ্যাডমিনকে আপনার রোল যাচাই করতে বলুন।
               </p>
             ) : (
               <p className="mt-2 leading-6">সেশন বা পেজ অনুমতি আবার যাচাই করুন।</p>

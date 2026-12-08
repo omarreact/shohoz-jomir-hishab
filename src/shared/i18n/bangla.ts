@@ -150,7 +150,7 @@ const UI_PHRASE_REPLACEMENTS: Record<string, string> = {
     "জেলা → উপজেলা → মৌজা নির্বাচন করে এম এস প্লট নম্বর দিন। সঠিক এম এস জে.এল. নম্বর ফলাফল থেকে দেখানো হবে।",
 };
 
-const TECHNICAL_SEGMENT_RE = /(https?:\/\/[^\s]+|\/api\/[^\s]+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|\b[0-9a-f]{20,}\b)/gi;
+const TECHNICAL_SEGMENT_RE = /(https?:\/\/[^\s]+|\b(?:[a-z0-9-]+\.)+(?:com|net|org|gov|bd|io|app|dev|info)\b(?:\/[^\s]*)?|\/api\/[^\s]+|[\w.+-]+@[\w.-]+\.[A-Za-z]{2,}|[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|\b[0-9a-f]{20,}\b)/gi;
 
 const TRANSLATION_ENTRIES = Object.entries(UI_TRANSLATIONS).sort(
   ([a], [b]) => b.length - a.length,

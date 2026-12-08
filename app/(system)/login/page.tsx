@@ -137,7 +137,7 @@ function LoginForm() {
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-10">
         <Link href={FEATURE_ROUTES.home} className="flex items-center gap-3 text-inherit no-underline">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-gold)] text-[var(--primary-foreground)]"><MapPinned size={23} /></span>
-          <span><strong className="block text-xl tracking-tight">LandBD</strong><span className="block text-[14px] text-[var(--muted-foreground)]">ডিজিটাল ভূমি সেবা</span></span>
+          <span><strong className="block text-xl tracking-tight">ল্যান্ডবিডি</strong><span className="block text-[14px] text-[var(--muted-foreground)]">ডিজিটাল ভূমি সেবা</span></span>
         </Link>
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 text-xs font-semibold text-[var(--muted-foreground)] no-underline hover:bg-[var(--card-bg)] sm:px-4 sm:text-sm"><Home size={16} /> ওয়েবসাইটে যান</Link>
       </header>

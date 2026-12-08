@@ -8,6 +8,15 @@ const TRANSLATABLE_ATTRIBUTES = ["placeholder", "title", "aria-label", "aria-val
 const SKIP_SELECTOR = [
   "script",
   "style",
+  // Next 16 streams <title>/<meta> into <body>; React owns and hoists them, so
+  // rewriting their text causes hydration mismatches.
+  "title",
+  "meta",
+  "noscript",
+  "template",
+  // Next streams resolved Suspense HTML into hidden holders before React
+  // hydrates it; leave that markup alone until it is moved into place.
+  "[hidden]",
   "code",
   "pre",
   "kbd",
@@ -73,6 +82,22 @@ export default function BanglaUiEnforcer() {
   useEffect(() => {
     const body = document.body;
     let observer: MutationObserver | null = null;
+    // Streamed Suspense content is inserted into the DOM before React hydrates
+    // it. Localising it synchronously from the observer races hydration
+    // (#418), so added nodes are batched and handled on the next idle period.
+    const pending = new Set<Node>();
+    let pendingHandle: number | null = null;
+    const flushPending = () => {
+      pendingHandle = null;
+      pending.forEach((node) => { if (node.isConnected) localizeTree(node); });
+      pending.clear();
+    };
+    const schedulePending = () => {
+      if (pendingHandle !== null) return;
+      pendingHandle = typeof window.requestIdleCallback === "function"
+        ? window.requestIdleCallback(flushPending, { timeout: 1000 })
+        : window.setTimeout(flushPending, 300);
+    };
 
     // Editing server-rendered text before every Suspense boundary has hydrated
     // makes React throw hydration error #418, so start only after load + idle.
@@ -92,8 +117,9 @@ export default function BanglaUiEnforcer() {
             continue;
           }
 
-          mutation.addedNodes.forEach(localizeTree);
+          mutation.addedNodes.forEach((node) => pending.add(node));
         }
+        if (pending.size) schedulePending();
       });
 
       observer.observe(body, {
@@ -108,6 +134,11 @@ export default function BanglaUiEnforcer() {
     return () => {
       cancel();
       observer?.disconnect();
+      if (pendingHandle !== null) {
+        if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(pendingHandle);
+        else window.clearTimeout(pendingHandle);
+      }
+      pending.clear();
     };
   }, []);
 

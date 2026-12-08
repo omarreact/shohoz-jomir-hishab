@@ -1,4 +1,5 @@
 "use client";
+import { toBanglaDigits } from "@/src/shared/i18n/bangla";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
@@ -97,7 +98,7 @@ export default function AllServicesWorkspace() {
             <section key={category} className="mb-7" aria-label={category}>
               <div className="mb-3 flex items-baseline justify-between gap-2">
                 <h2 className="text-[21px] font-bold text-[var(--foreground)]">{CATEGORY_COPY[category]}</h2>
-                <span className="text-[15px] text-[var(--muted-foreground)]">{items.length}টি সেবা</span>
+                <span className="text-[15px] text-[var(--muted-foreground)]">{toBanglaDigits(items.length)}টি সেবা</span>
               </div>
               <ul className="grid gap-2.5">
                 {items.map((service) => {
