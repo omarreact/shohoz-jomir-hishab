@@ -1,5 +1,8 @@
 "use client";
 
+import ToolPageHeader from "@/src/shared/components/page/ToolPageHeader";
+import { SourceBadge } from "@/src/shared/components/data-display";
+import { toBanglaDigits } from "@/src/shared/i18n/bangla";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, ExternalLink, Eye, Loader2, Search, X } from "lucide-react";
 import { useSurveyKhatian } from "../hooks/useSurveyKhatian";
@@ -153,23 +156,18 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-mixed">
-      <section className="border-b border-[var(--border-color)] bg-[var(--card-bg)]">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 lg:px-8">
-          <span className="inline-flex rounded-full bg-[var(--secondary)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">
-            {isMutation ? "নামজারি খতিয়ান" : "সার্ভে খতিয়ান সেবা"}
-          </span>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
-            {isMutation ? "বিনামূল্যে নামজারি খতিয়ান অনুসন্ধান করুন" : "বিনামূল্যে অনলাইনে খতিয়ান অনুসন্ধান করুন"}
-          </h1>
-          <p className="mt-3 max-w-3xl text-[17px] leading-8 text-[var(--muted-foreground)] md:text-[18px]">
-            {isMutation
-              ? "বিভাগ, জেলা, উপজেলা, নামজারি ও মৌজা বেছে উপলভ্য খতিয়ান ব্রাউজ করুন।"
-              : "বিভাগ, জেলা, উপজেলা, খতিয়ানের ধরন ও মৌজা বেছে সরকারি ডিএলআরএমএস-এ প্রকাশিত খতিয়ান দেখুন। মৌজা বাছার পর একটি খোঁজার ঘরেই খতিয়ান নম্বর, দাগ, মালিক বা অভিভাবকের নাম লিখে খুঁজতে পারবেন। নামজারি ও কিউআর যাচাই নিচের অংশে আছে।"}
-          </p>
-        </div>
-      </section>
+      <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-4 md:px-6 lg:px-8">
+        <ToolPageHeader
+          eyebrow={isMutation ? "নামজারি খতিয়ান" : "খতিয়ান অনুসন্ধান"}
+          title={isMutation ? "নামজারি খতিয়ান খুঁজুন" : "ডিএলআরএমএস খতিয়ান খুঁজুন"}
+          description={isMutation
+            ? "বিভাগ, জেলা, উপজেলা, নামজারি ও মৌজা বেছে উপলভ্য খতিয়ান দেখুন।"
+            : "মৌজা পর্যন্ত বেছে নিন, তারপর খতিয়ান নম্বর, দাগ, মালিক বা অভিভাবকের নাম লিখে খুঁজুন। সরকারি ডিএলআরএমএস-এ প্রকাশিত তথ্য — বিনামূল্যে। নামজারি ও কিউআর যাচাই নিচে আছে।"}
+          badges={<SourceBadge source="DLRMS" />}
+        />
+      </div>
 
-      <div className="mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 md:px-6 md:py-8 lg:px-8">
+      <div className="mx-auto w-full max-w-6xl px-3 pb-6 pt-1 sm:px-4 md:px-6 md:pb-8 lg:px-8">
         <section className="app-panel p-3 md:p-6">
           <div className="mb-5">
             <h2 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">অনলাইনে সার্ভে খতিয়ান অনুসন্ধান ও ডাউনলোড করুন</h2>
@@ -181,7 +179,7 @@ export default function SurveyKhatianSearch({ variant = "survey" }: { variant?: 
           <div className="mb-5 rounded-xl border border-[var(--border-color)] bg-[var(--secondary)] px-4 py-3" aria-label="অনুসন্ধানের অগ্রগতি">
             <div className="mb-2 flex items-center justify-between gap-2 text-[var(--foreground)]">
               <span className="font-bold">ধাপে ধাপে মৌজা নির্বাচন</span>
-              <span className="font-semibold text-[var(--primary)]">ধাপ {completedSteps}/5</span>
+              <span className="font-semibold text-[var(--primary)]">ধাপ {toBanglaDigits(completedSteps)}/৫</span>
             </div>
             <div role="progressbar" aria-label="অনুসন্ধান ধাপ সম্পন্ন" aria-valuenow={completedSteps} aria-valuemin={0} aria-valuemax={5}
               className="h-2 overflow-hidden rounded-full bg-[var(--border-color)]">

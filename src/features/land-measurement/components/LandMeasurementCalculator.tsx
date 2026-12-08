@@ -1,124 +1,125 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { Check, MousePointer2 } from "lucide-react";
+import { Calculator, PencilRuler, Shapes } from "lucide-react";
 import {
   calcCircle,
   calcPentagon,
   calcQuadrilateral,
   calcRectangle,
   calcTriangle,
+  validateSide,
   type MeasurementResult,
 } from "@/src/modules/land/geometry";
 import {
+  SHAPE_FIELDS,
   createInitialMeasurementInputs,
+  type MeasurementField,
   type MeasurementInputs,
   type Measure,
   type ShapeType,
 } from "@/src/features/land-measurement/types";
-import ShapeSelector from "@/src/features/land-measurement/components/ShapeSelector";
-import MeasurementForm from "@/src/features/land-measurement/components/MeasurementForm";
-import MeasurementResultCard from "@/src/features/land-measurement/components/MeasurementResultCard";
+import { ToolSteps } from "@/src/shared/components/page/ToolPageHeader";
+import ShapeSelector from "./ShapeSelector";
+import MeasurementForm from "./MeasurementForm";
+import MeasurementResultCard from "./MeasurementResultCard";
+
+type Errors = Partial<Record<MeasurementField, string>>;
+
+/** Field-level validation in Bangla; returns an empty object when the form is valid. */
+export function validateMeasurementInputs(shape: ShapeType, inputs: MeasurementInputs): Errors {
+  const errors: Errors = {};
+  for (const field of SHAPE_FIELDS[shape]) {
+    const message = validateSide(inputs[field.key], { required: !field.optional });
+    if (message) errors[field.key] = message;
+  }
+  return errors;
+}
+
+export function computeMeasurement(shape: ShapeType, inputs: MeasurementInputs): MeasurementResult {
+  switch (shape) {
+    case "rect": return calcRectangle(inputs.side1, inputs.side2);
+    case "triangle": return calcTriangle(inputs.side1, inputs.side2, inputs.side3);
+    case "quad": return calcQuadrilateral(inputs.side1, inputs.side2, inputs.side3, inputs.side4, inputs.diag1);
+    case "pentagon": return calcPentagon(inputs.side1, inputs.side2, inputs.side3, inputs.side4, inputs.side5, inputs.diag1, inputs.diag2);
+    case "circle": return calcCircle(inputs.diameter);
+  }
+}
 
 export default function LandMeasurementCalculator() {
   const [shape, setShape] = useState<ShapeType>("quad");
   const [inputs, setInputs] = useState<MeasurementInputs>(() => createInitialMeasurementInputs());
-  const [result, setResult] = useState<MeasurementResult | null>(null);
-  const [inputError, setInputError] = useState("");
+  const [errors, setErrors] = useState<Errors>({});
+  const [result, setResult] = useState<{ value: MeasurementResult; shape: ShapeType } | null>(null);
+  const [formError, setFormError] = useState("");
 
-  const handleShapeChange = useCallback((nextShape: ShapeType) => {
-    setShape(nextShape);
+  const handleShapeChange = useCallback((next: ShapeType) => {
+    setShape(next);
     setResult(null);
-    setInputError("");
+    setErrors({});
+    setFormError("");
   }, []);
 
-  const updateInput = useCallback(
-    (key: keyof MeasurementInputs, field: keyof Measure, value: string) => {
-      setInputs((previous) => ({
-        ...previous,
-        [key]: { ...previous[key], [field]: value },
-      }));
-      setResult(null);
-      setInputError("");
-    },
-    [],
-  );
+  const updateInput = useCallback((key: MeasurementField, part: keyof Measure, value: string) => {
+    setInputs((prev) => ({ ...prev, [key]: { ...prev[key], [part]: value } }));
+    setErrors((prev) => (prev[key] ? { ...prev, [key]: undefined } : prev));
+    setResult(null);
+    setFormError("");
+  }, []);
+
+  const reset = useCallback(() => {
+    setInputs(createInitialMeasurementInputs());
+    setErrors({});
+    setResult(null);
+    setFormError("");
+  }, []);
 
   const calculate = useCallback(() => {
-    let value: MeasurementResult | null = null;
-    if (shape === "rect") value = calcRectangle(inputs.side1, inputs.side2);
-    if (shape === "triangle") value = calcTriangle(inputs.side1, inputs.side2, inputs.side3);
-    if (shape === "quad") value = calcQuadrilateral(inputs.side1, inputs.side2, inputs.side3, inputs.side4, inputs.diag1);
-    if (shape === "pentagon") value = calcPentagon(inputs.side1, inputs.side2, inputs.side3, inputs.side4, inputs.side5, inputs.diag1, inputs.diag2);
-    if (shape === "circle") value = calcCircle(inputs.diameter);
-    setResult(value?.isValid ? value : null);
-    setInputError(value?.isValid ? "" : value?.errorMsg || "সঠিক মাপ দিয়ে আবার চেষ্টা করুন।");
-    if (!value?.isValid) return;
-    window.setTimeout(
-      () => document.getElementById("landResultSection")?.scrollIntoView({ behavior: "smooth", block: "start" }),
-      50,
-    );
+    const fieldErrors = validateMeasurementInputs(shape, inputs);
+    setErrors(fieldErrors);
+    if (Object.keys(fieldErrors).length) {
+      setResult(null);
+      setFormError("লাল চিহ্নিত ঘরগুলো ঠিক করে আবার হিসাব করুন।");
+      const first = SHAPE_FIELDS[shape].find((f) => fieldErrors[f.key]);
+      if (first) document.getElementById(`measure-${first.key}-feet`)?.focus();
+      return;
+    }
+    const value = computeMeasurement(shape, inputs);
+    if (!value.isValid) {
+      setResult(null);
+      setFormError(value.errorMsg || "সঠিক মাপ দিয়ে আবার চেষ্টা করুন।");
+      return;
+    }
+    setFormError("");
+    setResult({ value, shape });
+    window.setTimeout(() => document.getElementById("landResultSection")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
   }, [inputs, shape]);
 
   return (
-    <div className="landbd-service-workspace space-y-5">
-      <div className="landbd-card p-3 sm:p-4" aria-label="জমি পরিমাপের ধাপ">
-        <div className="grid gap-2 sm:grid-cols-3">
-          {[
-            ["১", "আকৃতি", true],
-            ["২", "মাপ দিন", true],
-            ["৩", "ফলাফল", Boolean(result)],
-          ].map(([number, label, complete], index) => (
-            <div
-              key={String(label)}
-              className={`flex items-center gap-3 rounded-[12px] border px-3 py-2.5 ${
-                complete
-                  ? "border-[color-mix(in_srgb,var(--primary)_20%,var(--border-color))] bg-[var(--brand-green-faint)]"
-                  : "border-[var(--border-color)] bg-[var(--card-bg)]"
-              }`}
-            >
-              <span
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-black ${
-                  complete ? "bg-[var(--primary)] text-white" : "bg-[var(--muted)] text-[var(--muted-foreground)]"
-                }`}
-              >
-                {complete && index < 2 ? <Check size={14} /> : number}
-              </span>
-              <span>
-                <span className="block text-sm font-extrabold uppercase tracking-wide text-[var(--muted-foreground)]">
-                  ধাপ {number}
-                </span>
-                <strong className="block text-base text-[var(--foreground)]">{label}</strong>
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <section className="landbd-card p-4 sm:p-5">
-        <div className="mb-4 flex items-center gap-2">
-          <MousePointer2 size={17} className="text-[var(--survey-teal)]" />
-          <div>
-            <p className="text-sm font-extrabold uppercase tracking-wide text-[var(--survey-teal)]">আকৃতি</p>
-            <h2 className="text-lg font-black text-[var(--foreground)]">জমির আকৃতি নির্বাচন করুন</h2>
-          </div>
-        </div>
+    <div className="space-y-5">
+      <section className="rounded-3xl border border-[#006a4e]/15 bg-[var(--card-bg,#fff)] p-4 shadow-sm dark:border-slate-800 sm:p-6">
         <ShapeSelector value={shape} onChange={handleShapeChange} />
       </section>
 
-      <MeasurementForm
-        shape={shape}
-        inputs={inputs}
-        onUpdate={updateInput}
-        onCalculate={calculate}
-      />
+      <MeasurementForm shape={shape} inputs={inputs} errors={errors} onUpdate={updateInput} onCalculate={calculate} onReset={reset} />
 
-      {inputError ? (
-        <div role="alert" aria-live="assertive" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm font-bold leading-6 text-red-800">
-          {inputError}
+      {formError ? (
+        <div role="alert" className="rounded-2xl border border-rose-200 bg-rose-50 p-4 text-[15px] font-semibold leading-6 text-rose-800 dark:border-rose-900 dark:bg-rose-950/40 dark:text-rose-200">
+          {formError}
         </div>
       ) : null}
-      {result ? <MeasurementResultCard result={result} /> : null}
+
+      {result ? (
+        <MeasurementResultCard result={result.value} shape={result.shape} />
+      ) : (
+        <ToolSteps
+          steps={[
+            { icon: <Shapes className="h-5 w-5" aria-hidden />, title: "১. আকৃতি বাছুন", text: "জমির আকৃতির সবচেয়ে কাছের নকশাটি বেছে নিন।" },
+            { icon: <PencilRuler className="h-5 w-5" aria-hidden />, title: "২. মাপ লিখুন", text: "নকশার নাম মিলিয়ে প্রতিটি বাহুর ফুট-ইঞ্চি দিন।" },
+            { icon: <Calculator className="h-5 w-5" aria-hidden />, title: "৩. ফলাফল নিন", text: "শতাংশ, কাঠা, বিঘা, একর ও বর্গফুট একসাথে — পিডিএফও নিতে পারবেন।" },
+          ]}
+        />
+      )}
     </div>
   );
 }

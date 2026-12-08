@@ -1,5 +1,7 @@
 "use client";
 
+import ToolPageHeader from "@/src/shared/components/page/ToolPageHeader";
+import { SourceBadge } from "@/src/shared/components/data-display";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Eye, Loader2, RefreshCcw, ShieldCheck, Square } from "lucide-react";
 import ResultPrintButton from "@/src/shared/components/ResultPrintButton";
@@ -515,22 +517,16 @@ export default function MouzaPorchaReportBuilder() {
 
   return (
     <div className="min-h-screen bg-[var(--background)] text-[var(--foreground)] font-mixed">
-      <section className="border-b border-[var(--border-color)] bg-[var(--card-bg)]">
-        <div className="mx-auto w-full max-w-6xl px-4 py-10 md:px-6 lg:px-8">
-          <span className="inline-flex rounded-full bg-[var(--secondary)] px-3 py-1 text-xs font-semibold text-[var(--primary)]">
-            মৌজা ভিত্তিক খতিয়ান বই
-          </span>
-          <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[var(--foreground)] md:text-4xl">
-            বিনামূল্যে একটি মৌজার খতিয়ান বই PDF আকারে সংগ্রহ করুন
-          </h1>
-          <p className="mt-3 max-w-3xl text-sm leading-7 text-[var(--muted-foreground)] md:text-base">
-            বিভাগ, জেলা, উপজেলা, সার্ভে ও মৌজা বেছে ওই মৌজার সব খতিয়ান একটি PDF বই আকারে তৈরি করুন।
-            নতুন, পুরনো রঙিন ও পুরনো সাদা-কালো—তিনটি PDF presentation রাখা হয়েছে।
-          </p>
-        </div>
-      </section>
+      <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-4 md:px-6 lg:px-8">
+        <ToolPageHeader
+          eyebrow="ভূমি রেকর্ড"
+          title="মৌজা ভিত্তিক খতিয়ান বই"
+          description="বিভাগ, জেলা, উপজেলা, সার্ভে ও মৌজা বেছে ওই মৌজার সব খতিয়ান একটি পিডিএফ বই আকারে তৈরি করুন — নতুন, পুরনো রঙিন ও পুরনো সাদা-কালো, তিন রকম নকশায়। বিনামূল্যে।"
+          badges={<SourceBadge source="DLRMS" />}
+        />
+      </div>
 
-      <main className="landbd-service-workspace mx-auto w-full max-w-6xl px-3 py-6 sm:px-4 md:px-6 md:py-8 lg:px-8">
+      <main className="landbd-service-workspace mx-auto w-full max-w-6xl px-3 pb-6 pt-1 sm:px-4 md:px-6 md:pb-8 lg:px-8">
         <section className="report-controls app-panel p-3 md:p-6">
           <div className="mb-5">
             <h2 className="text-xl font-semibold text-[var(--foreground)] md:text-2xl">অবস্থান নির্বাচন করে খতিয়ান বই তৈরি করুন</h2>
