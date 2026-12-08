@@ -63,6 +63,9 @@ describe("LandBD API security inventory", () => {
   test("public dynamic CMS pages cannot expose unpublished drafts", () => {
     const file = fs.readFileSync(
       path.join(process.cwd(), "app/(public)/p/[slug]/page.tsx"), "utf8");
-    expect(file).toContain('.where("published", "==", true)');
+    // Both runtimes go through queryFirstByEquality (Admin SDK or Firestore REST);
+    // the published filter must stay part of the query, not a post-filter.
+    expect(file).toContain('{ field: "published", value: true }');
+    expect(file).toContain('{ field: "slug", value: slug }');
   });
 });

@@ -21,10 +21,10 @@ export default function Loading() {
           <div className="absolute inset-2 rounded-full bg-[#D9F2E3] blur-xl" aria-hidden />
           <div className={`absolute inset-0 rounded-full border-[3px] border-[#D9F2E3] border-t-[#006A3D] ${reducedMotion ? "" : "animate-spin"}`} style={{ animationDuration: "1.15s" }} aria-hidden />
           <div className={`relative flex h-16 w-16 items-center justify-center rounded-2xl bg-white shadow-sm ring-1 ring-[#006A3D]/10 ${reducedMotion ? "" : "animate-pulse"}`} aria-hidden>
-            <Image src="/brand/landbd-symbol.svg" width={52} height={52} alt="" className="h-13 w-13" priority />
+            <Image src="/brand/landbd-symbol.svg" width={52} height={52} alt="" className="h-13 w-13" />
           </div>
         </div>
-        <h1 className="text-xl font-extrabold tracking-tight text-[#006A3D] sm:text-2xl">LandBD</h1>
+        <p className="text-xl font-extrabold tracking-tight text-[#006A3D] sm:text-2xl">ল্যান্ডবিডি</p>
         <p className="mt-1 text-sm font-semibold text-[var(--foreground)]">সহজ জমির হিসাব</p>
         <p className="mt-1.5 text-sm text-[var(--muted-foreground)]">তথ্য প্রস্তুত হচ্ছে<span className={reducedMotion ? "" : "animate-pulse"}>…</span></p>
         <div className="mt-5 h-1.5 w-32 overflow-hidden rounded-full bg-[#D9F2E3]">

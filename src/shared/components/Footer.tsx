@@ -80,7 +80,7 @@ export default async function Footer() {
         </div>
 
         <div className="mt-8 flex flex-col gap-2 border-t border-[var(--border-color)] pt-5 text-[11px] leading-5 text-[var(--muted-foreground)] sm:flex-row sm:items-center sm:justify-between sm:text-xs">
-          <p className="m-0">© {currentYear} LandBD। সর্বস্বত্ব সংরক্ষিত।</p>
+          <p className="m-0">© {currentYear} ল্যান্ডবিডি। সর্বস্বত্ব সংরক্ষিত।</p>
           <p className="m-0 max-w-2xl sm:text-right">{SITE_CONFIG.legalDisclaimer}</p>
         </div>
       </div>
