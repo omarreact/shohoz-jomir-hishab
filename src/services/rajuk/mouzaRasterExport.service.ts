@@ -7,6 +7,7 @@ import { encodeRgbaPng } from "@/src/lib/gis/pngEncode";
 import { writeRgbaGeoTiff } from "@/src/lib/gis/geoTiffWriter";
 import { createZipStore } from "@/src/lib/gis/zipStore";
 import { rasterizePolygonMask } from "@/src/lib/gis/polygonMask";
+import { ringsTo3857, tilesIntersectingRings } from "@/src/lib/gis/tilePolygonFilter";
 import {
   ringsToBbox3857,
   chooseZoomForBudget,
@@ -44,6 +45,12 @@ export type MouzaExportResult = {
     plotCount: number;
     satellite: "off" | "ok" | "unavailable";
     satelliteReason: string | null;
+    /** Tiles in the bounding-box grid (spatial). */
+    gridTileCount: number;
+    /** RAJUK tile requests actually issued (kept tiles x layers). */
+    tileFetches: number;
+    /** RAJUK tile requests that failed with the Workers subrequest limit. */
+    tilesBlockedByLimit: number;
   };
 };
 
@@ -53,8 +60,12 @@ const MIN_ZOOM = 14;
 const MAX_DIM_DEFAULT = 6144;
 const MAX_TILES = 400;
 const CONCURRENCY = 6;
-/** Max RAJUK tile fetches per export (RS + MS combined) so the invocation stays under 50 external subrequests. */
-export const MAX_RAJUK_TILE_FETCHES = 32;
+/**
+ * Max RAJUK tile fetches per export (RS + MS combined). Cloudflare Workers on the Free plan
+ * allow 50 external subrequests per invocation; the rest of the budget covers plot queries,
+ * RAJUK token lookups, access checks and the single satellite export.
+ */
+export const MAX_RAJUK_TILE_FETCHES = 36;
 
 function featureBelongsToMouza(feature: RajukPlotFeature, mauzaName: string): boolean {
   const target = mauzaName.trim().toLowerCase();
@@ -89,15 +100,22 @@ async function mapPool<T, R>(items: T[], limit: number, fn: (item: T) => Promise
   return results;
 }
 
-async function fetchTilePng(layerKey: "rs" | "ms", z: number, x: number, y: number): Promise<Uint8Array | null> {
+function isSubrequestLimitError(e: unknown): boolean {
+  const msg = e instanceof Error ? e.message : String(e);
+  return /too many subrequests/i.test(msg);
+}
+
+type TileFetchResult = { rgba: Uint8Array | null; subrequestLimit: boolean };
+
+async function fetchTilePng(layerKey: "rs" | "ms", z: number, x: number, y: number): Promise<TileFetchResult> {
   const layer = getLayer(layerKey);
   let url = `${layer.service}/tile/${z}/${y}/${x}`;
   if (layer.auth) {
     try {
       const token = await getValidToken(RAJUK_SERVER);
       url += `?token=${encodeURIComponent(token)}`;
-    } catch {
-      return null;
+    } catch (e) {
+      return { rgba: null, subrequestLimit: isSubrequestLimitError(e) };
     }
   }
   const controller = new AbortController();
@@ -112,20 +130,20 @@ async function fetchTilePng(layerKey: "rs" | "ms", z: number, x: number, y: numb
       },
       cache: "no-store",
     });
-    if (!res.ok) return null;
+    if (!res.ok) return { rgba: null, subrequestLimit: false };
     const ct = (res.headers.get("content-type") || "").toLowerCase();
     const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length < 100) return null;
-    if (ct.includes("json") || buf[0] === 0x7b) return null;
-    if (buf[0] === 0x47 && buf[1] === 0x49) return null;
+    if (buf.length < 100) return { rgba: null, subrequestLimit: false };
+    if (ct.includes("json") || buf[0] === 0x7b) return { rgba: null, subrequestLimit: false };
+    if (buf[0] === 0x47 && buf[1] === 0x49) return { rgba: null, subrequestLimit: false };
     try {
       const decoded = decodePng(buf);
-      return decoded.rgba;
+      return { rgba: decoded.rgba, subrequestLimit: false };
     } catch {
-      return null;
+      return { rgba: null, subrequestLimit: false };
     }
-  } catch {
-    return null;
+  } catch (e) {
+    return { rgba: null, subrequestLimit: isSubrequestLimitError(e) };
   } finally {
     clearTimeout(timer);
   }
@@ -430,21 +448,23 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
   const layerKeys: Array<"rs" | "ms"> =
     req.layers === "combined" ? ["rs", "ms"] : req.layers === "ms" ? ["ms"] : ["rs"];
 
-  // Keep the RAJUK tile fan-out inside the Workers Free external-subrequest budget (50),
-  // leaving room for plot queries, token lookups, access checks and the satellite export.
-  while (
-    tileCount * layerKeys.length > MAX_RAJUK_TILE_FETCHES &&
-    z > MIN_ZOOM
-  ) {
+  // Keep the RAJUK tile fan-out inside the Workers Free external-subrequest budget (50).
+  // 1) Skip tiles of the bounding box that do not touch the mouza polygon (keeps the zoom).
+  // 2) Only if still over budget, drop to a lower zoom.
+  const rings3857 = ringsTo3857(rings);
+  let keptTiles = tilesIntersectingRings(rings3857, z, range, TILE_SIZE);
+  while (keptTiles.size * layerKeys.length > MAX_RAJUK_TILE_FETCHES && z > MIN_ZOOM) {
     z -= 1;
     range = tileRangeForBbox(bbox, z, TILE_SIZE);
     tileCount = (range.maxX - range.minX + 1) * (range.maxY - range.minY + 1);
+    keptTiles = tilesIntersectingRings(rings3857, z, range, TILE_SIZE);
   }
 
   const jobs: Array<{ layerKey: "rs" | "ms"; z: number; x: number; y: number }> = [];
   for (const layerKey of layerKeys) {
     for (let ty = range.minY; ty <= range.maxY; ty++) {
       for (let tx = range.minX; tx <= range.maxX; tx++) {
+        if (!keptTiles.has(`${tx}/${ty}`)) continue;
         jobs.push({ layerKey, z, x: tx, y: ty });
       }
     }
@@ -478,9 +498,17 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
   const satelliteResult = satellitePromise ? await satellitePromise : null;
 
   const fetched = await mapPool(jobs, CONCURRENCY, async (job) => {
-    const rgba = await fetchTilePng(job.layerKey, job.z, job.x, job.y);
-    return { ...job, rgba };
+    const r = await fetchTilePng(job.layerKey, job.z, job.x, job.y);
+    return { ...job, rgba: r.rgba, subrequestLimit: r.subrequestLimit };
   });
+  const tilesBlockedByLimit = fetched.filter((f) => f.subrequestLimit).length;
+  if (tilesBlockedByLimit > 0) {
+    console.warn("[LandBD][mouza-export] RAJUK tiles blocked by Workers subrequest limit", {
+      blocked: tilesBlockedByLimit,
+      requested: jobs.length,
+      zoom: z,
+    });
+  }
 
   const tileRgba = new Map<string, Uint8Array | null>();
   for (const f of fetched) {
@@ -544,7 +572,10 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
       xmax: cropped.originX + cropped.width * mosaic.resolution,
       ymin: cropped.originY - cropped.height * mosaic.resolution,
     },
-    tileCount,
+    tileCount: keptTiles.size,
+    gridTileCount: tileCount,
+    tileFetches: jobs.length,
+    tilesBlockedByLimit,
     plotCount: features.length,
     satellite: satelliteStatus,
     satelliteReason,

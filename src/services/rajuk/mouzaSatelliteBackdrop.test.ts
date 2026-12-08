@@ -15,8 +15,10 @@ describe("mouza satellite backdrop", () => {
   });
 
   it("caps the RAJUK tile fan-out to stay under the Workers subrequest limit", () => {
-    expect(MAX_RAJUK_TILE_FETCHES).toBeLessThanOrEqual(32);
-    expect(src).toContain("tileCount * layerKeys.length > MAX_RAJUK_TILE_FETCHES");
+    // Leave headroom under the 50 external-subrequest Free-plan limit for plots, tokens, access and satellite.
+    expect(MAX_RAJUK_TILE_FETCHES).toBeLessThanOrEqual(40);
+    expect(src).toContain("keptTiles.size * layerKeys.length > MAX_RAJUK_TILE_FETCHES");
+    expect(src).toContain("if (!keptTiles.has(`${tx}/${ty}`)) continue;");
   });
 
   it("classifies the Workers subrequest-limit error", () => {
