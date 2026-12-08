@@ -76,12 +76,18 @@ test.describe("LandBD calculator common-flow QA", () => {
   test("land measurement rectangle flow calculates from feet inputs", async ({ page }) => {
     await gotoTool(page, "/land-measurement");
 
-    await page.getByRole("radio", { name: /আয়তক্ষেত্র/ }).click();
-    await page.getByRole("spinbutton", { name: "দৈর্ঘ্য / বাহু ১ ফুট" }).fill("30");
-    await page.getByRole("spinbutton", { name: "প্রস্থ / বাহু ২ ফুট" }).fill("20");
+    // Phase 3 redesign: the shape radio is visually hidden inside its label card,
+    // and side inputs are text fields (inputMode=decimal) that also accept Bangla digits.
+    await page.locator('label:has(input[type="radio"][value="rect"])').click();
+    await expect(page.locator('input[type="radio"][value="rect"]')).toBeChecked();
+    await page.getByRole("textbox", { name: "দৈর্ঘ্য ফুট", exact: true }).fill("30");
+    await page.getByRole("textbox", { name: "প্রস্থ ফুট", exact: true }).fill("২০");
     await page.getByRole("button", { name: /হিসাব করুন/ }).click();
 
     await expect(page.getByText("হিসাবের ফলাফল")).toBeVisible();
-    await expect(page.locator("#landResultSection [data-bangla-number='1']").first()).toContainText(/[১-৯]/);
+    // 30 x 20 ft = 600 sq ft = 1.377 shotok, shown in Bangla digits.
+    const result = page.locator("#landResultSection");
+    await expect(result).toContainText("১.৩৭৭ শতাংশ");
+    await expect(result).toContainText("৬০০ বর্গফুট");
   });
 });
