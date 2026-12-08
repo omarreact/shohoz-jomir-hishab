@@ -61,16 +61,42 @@ export async function createDocumentWithId(
   collection: string,
   id: string,
   data: Record<string, unknown>,
+  /** Optional explicit createdAt (e.g. an ISO string, to match legacy docs). */
+  createdAtOverride?: string,
 ): Promise<ReadAvailability> {
   if (onWorkers()) {
     const rest = await import("@/src/modules/database/firebaseRest");
     if (!rest.hasFirebaseRestAdminCredentials()) return "unavailable";
-    await rest.adminCreateFirestoreDocument(collection, { ...data, createdAt: new Date() }, id);
+    await rest.adminCreateFirestoreDocument(collection, { ...data, createdAt: createdAtOverride ?? new Date() }, id);
     return "ok";
   }
   const { db, isFirebaseAdminReady } = await import("@/src/modules/database/firebaseAdmin");
   if (!isFirebaseAdminReady()) return "unavailable";
   const { FieldValue } = await import("firebase-admin/firestore");
-  await db.collection(collection).doc(id).create({ ...data, createdAt: FieldValue.serverTimestamp() });
+  await db.collection(collection).doc(id).create({ ...data, createdAt: createdAtOverride ?? FieldValue.serverTimestamp() });
   return "ok";
+}
+
+/** All documents matching equality filters (capped), on both runtimes. */
+export async function queryAllByEquality(
+  collection: string,
+  filters: Array<{ field: string; value: string | boolean | number }>,
+  limit = 200,
+): Promise<{ status: ReadAvailability; rows: Array<{ id: string; data: Record<string, unknown> }> }> {
+  if (onWorkers()) {
+    const rest = await import("@/src/modules/database/firebaseRest");
+    if (!rest.hasFirebaseRestAdminCredentials()) return { status: "unavailable", rows: [] };
+    const rows = await rest.adminQueryFirestore(
+      collection,
+      filters.map((f) => ({ field: f.field, op: "EQUAL" as const, value: f.value })),
+      limit,
+    );
+    return { status: "ok", rows: rows.map((row) => ({ id: String(row.id ?? ""), data: rest.stripFirestoreMetadata(row) })) };
+  }
+  const { db, isFirebaseAdminReady } = await import("@/src/modules/database/firebaseAdmin");
+  if (!isFirebaseAdminReady()) return { status: "unavailable", rows: [] };
+  let query: Query = db.collection(collection);
+  for (const f of filters) query = query.where(f.field, "==", f.value);
+  const snapshot = await query.limit(limit).get();
+  return { status: "ok", rows: snapshot.docs.map((doc) => ({ id: doc.id, data: doc.data() })) };
 }
