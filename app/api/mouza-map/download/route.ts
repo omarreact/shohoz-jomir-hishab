@@ -11,6 +11,7 @@ import {
   putMouzaPdf,
 } from "@/src/modules/storage/mouzaPdfStorage";
 import { verifyAdminAuth } from "@/src/modules/auth/serverAuth";
+import { clampVisitorMaxDim } from "@/src/services/rajuk/visitorExportPolicy";
 import { buildExportCacheKey, readCachedExport, writeCachedExport } from "@/src/services/rajuk/mouzaExportCache";
 import {
   allowRateLimit,
@@ -109,7 +110,7 @@ function enforceVisitorExportPolicy(data: MouzaExportQuery, isAdmin: boolean): {
       format: "png",
       layers: "combined",
       satellite: true,
-      maxDim: Math.min(Math.max(data.maxDim ?? 6144, 2048), 6144),
+      maxDim: clampVisitorMaxDim(data.maxDim),
     },
   };
 }
