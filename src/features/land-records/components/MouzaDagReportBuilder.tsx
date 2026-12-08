@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Download, Eye, FileText, Loader2, RefreshCcw, Square } from "lucide-react";
-import HeroBanner from "@/src/shared/ui/HeroBanner";
+import ToolPageHeader from "@/src/shared/components/page/ToolPageHeader";
+import { SourceBadge } from "@/src/shared/components/data-display";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/src/shared/ui/Card";
 import { Select } from "@/src/shared/ui/Select";
 import ResultPrintButton from "@/src/shared/components/ResultPrintButton";
@@ -256,14 +257,16 @@ export default function MouzaDagReportBuilder() {
 
   return (
     <>
-      <HeroBanner
-        badge="ভূমি রেকর্ড"
-        title="মৌজা ভিত্তিক দাগ বই"
-        description="একটি মৌজার উপলভ্য খতিয়ান সূচি থেকে দাগ নম্বর অনুযায়ী সংশ্লিষ্ট খতিয়ানগুলো group করে A4 দাগ বই তৈরি করুন। Survey ও নামজারি—উভয় ধরন নির্বাচন করা যাবে।"
-        pattern="grid"
-      />
+      <div className="mx-auto w-full max-w-7xl px-3 pt-4 sm:px-6">
+        <ToolPageHeader
+          eyebrow="ভূমি রেকর্ড"
+          title="মৌজা ভিত্তিক দাগ বই"
+          description="একটি মৌজার খতিয়ান সূচি থেকে দাগ নম্বর অনুযায়ী সংশ্লিষ্ট খতিয়ানগুলো সাজিয়ে A4 দাগ বই তৈরি করুন। সার্ভে ও নামজারি — দুই ধরনই বাছা যাবে।"
+          badges={<SourceBadge source="DLRMS" />}
+        />
+      </div>
 
-      <main className="landbd-service-workspace mx-auto w-full max-w-7xl px-3 py-6 sm:px-6 sm:py-8">
+      <main className="landbd-service-workspace mx-auto w-full max-w-7xl px-3 pb-8 pt-1 sm:px-6">
         <Card>
           <CardHeader>
             <CardTitle>দাগ বইয়ের এলাকা নির্বাচন</CardTitle>

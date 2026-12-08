@@ -16,23 +16,46 @@ export type MeasurementInputs = {
   diameter: Measure;
 };
 
-export const MEASUREMENT_LABELS: Record<keyof MeasurementInputs, string> = {
-  side1: "দৈর্ঘ্য / বাহু ১",
-  side2: "প্রস্থ / বাহু ২",
-  side3: "বাহু ৩",
-  side4: "বাহু ৪",
-  side5: "বাহু ৫",
-  diag1: "কর্ণ ১",
-  diag2: "কর্ণ ২",
-  diameter: "ব্যাস",
-};
+export type MeasurementField = keyof MeasurementInputs;
 
-export const VISIBLE_INPUTS: Record<ShapeType, Array<keyof MeasurementInputs>> = {
-  rect: ["side1", "side2"],
-  triangle: ["side1", "side2", "side3"],
-  quad: ["side1", "side2", "side3", "side4", "diag1"],
-  pentagon: ["side1", "side2", "side3", "side4", "side5", "diag1", "diag2"],
-  circle: ["diameter"],
+export type FieldSpec = { key: MeasurementField; label: string; hint?: string; optional?: boolean };
+
+/**
+ * Shape-specific field labels. The order is the order the geometry functions
+ * expect, and the letters/directions match the diagram drawn next to the form.
+ */
+export const SHAPE_FIELDS: Record<ShapeType, FieldSpec[]> = {
+  rect: [
+    { key: "side1", label: "দৈর্ঘ্য" },
+    { key: "side2", label: "প্রস্থ" },
+  ],
+  triangle: [
+    { key: "side1", label: "বাহু ক–খ" },
+    { key: "side2", label: "বাহু খ–গ" },
+    { key: "side3", label: "বাহু গ–ক" },
+  ],
+  quad: [
+    { key: "side1", label: "উত্তর বাহু" },
+    { key: "side2", label: "পূর্ব বাহু" },
+    { key: "side3", label: "দক্ষিণ বাহু" },
+    { key: "side4", label: "পশ্চিম বাহু" },
+    {
+      key: "diag1",
+      label: "কর্ণ (উত্তর-পশ্চিম থেকে দক্ষিণ-পূর্ব কোণ)",
+      hint: "কর্ণ দিলে হিসাব নিখুঁত হয়; না দিলে বিপরীত বাহুর গড় ধরে আনুমানিক হিসাব হবে।",
+      optional: true,
+    },
+  ],
+  pentagon: [
+    { key: "side1", label: "বাহু ক–খ" },
+    { key: "side2", label: "বাহু খ–গ" },
+    { key: "side3", label: "বাহু গ–ঘ" },
+    { key: "side4", label: "বাহু ঘ–ঙ" },
+    { key: "side5", label: "বাহু ঙ–ক" },
+    { key: "diag1", label: "কর্ণ ক–গ" },
+    { key: "diag2", label: "কর্ণ ক–ঘ" },
+  ],
+  circle: [{ key: "diameter", label: "ব্যাস" }],
 };
 
 function emptyMeasure(): Measure {

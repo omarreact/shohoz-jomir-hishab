@@ -1,15 +1,14 @@
 "use client";
-import Link from "next/link";
 import ServicePaywallGate from "@/src/components/services/ServicePaywallGate";
 
 import { useState } from "react";
 import dynamic from "next/dynamic";
-import { ArrowLeft, Calculator, HelpCircle, ChevronDown, ChevronUp, MapPinned, ShieldCheck, Trash2 } from "lucide-react";
+import { Calculator, HelpCircle, ChevronDown, ChevronUp, MapPinned, ShieldCheck, Trash2 } from "lucide-react";
 import AssetInput from "@/src/features/faraez/components/AssetInput";
 import FamilyTreeInput from "@/src/features/faraez/components/FamilyTreeInput";
 import { useFaraezCalculator } from "@/src/features/faraez/hooks/useFaraezCalculator";
 import LatestBlogs from "@/src/shared/components/LatestBlogs";
-import HeroBanner from "@/src/shared/ui/HeroBanner";
+import ToolPageHeader from "@/src/shared/components/page/ToolPageHeader";
 import { Card, CardContent } from "@/src/shared/ui/Card";
 
 const FaraezResult = dynamic(() => import("@/src/features/faraez/components/FaraezResult"), {
@@ -44,21 +43,16 @@ export default function FaraezPage() {
 
   return (
     <ServicePaywallGate serviceId="faraez">
-      <section className="border-b border-[var(--border-color)] bg-[var(--brand-green-faint)] px-3 py-3 md:hidden">
-        <div className="flex items-center gap-3">
-          <Link href="/all-services" aria-label="সব সেবা" className="grid h-11 w-11 shrink-0 place-items-center rounded-xl border border-[var(--border-color)] bg-white text-primary"><ArrowLeft size={20}/></Link>
-          <div className="min-w-0"><p className="text-xs font-semibold text-primary">উত্তরাধিকার হিসাব</p><h1 className="text-xl font-bold leading-tight">ফারায়েজ বণ্টন</h1></div>
-        </div>
-      </section>
-      <div className="hidden md:block"><HeroBanner
-        align="center"
-        badge="উত্তরাধিকার ক্যালকুলেটর"
-        title={<><span>স্মার্ট </span><span className="accent-text">ফারায়েজ</span><span> ও বন্টন</span></>}
-        description="ওয়ারিশ ও সম্পদের তথ্য দিয়ে উত্তরাধিকারী অংশের সহায়ক হিসাব করুন।"
-        pattern="none"
-      /></div>
+      <div className="mx-auto w-full max-w-6xl px-3 pt-4 sm:px-5 lg:px-8">
+        <ToolPageHeader
+          eyebrow="উত্তরাধিকার হিসাব"
+          title="ফারায়েজ বণ্টন"
+          description="মৃত ব্যক্তির ওয়ারিশ ও সম্পদের তথ্য দিন — ইসলামি উত্তরাধিকার নীতিতে প্রত্যেকের অংশ, শতাংশ ও জমির পরিমাণ দেখুন।"
+          badges={<span className="inline-flex min-h-8 items-center rounded-full border border-amber-300 bg-amber-50 px-3 text-[13px] font-semibold text-amber-900">সহায়ক হিসাব — চূড়ান্ত বণ্টনের আগে আলেম/আইনজীবীর সঙ্গে যাচাই করুন</span>}
+        />
+      </div>
 
-      <div className="landbd-service-workspace mx-auto max-w-7xl px-2.5 py-3 sm:px-6 sm:py-12 lg:px-8 fade-in visible">
+      <div className="landbd-service-workspace mx-auto max-w-7xl px-2.5 pb-10 pt-1 sm:px-6 lg:px-8 fade-in visible">
         <div className="mx-auto max-w-6xl">
           <nav className="mb-3 grid grid-cols-3 gap-1.5 sm:mb-5 sm:gap-3" aria-label="ফারায়েজ হিসাবের ধাপ">
             {[
