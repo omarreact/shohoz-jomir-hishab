@@ -473,6 +473,10 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
     );
   }
 
+  // Wait for the satellite image before starting the tile fan-out, so the tile requests
+  // can never use up the subrequest budget ahead of it.
+  const satelliteResult = satellitePromise ? await satellitePromise : null;
+
   const fetched = await mapPool(jobs, CONCURRENCY, async (job) => {
     const rgba = await fetchTilePng(job.layerKey, job.z, job.x, job.y);
     return { ...job, rgba };
@@ -495,8 +499,8 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
 
   let satelliteStatus: "off" | "ok" | "unavailable" = "off";
   let satelliteReason: string | null = null;
-  if (satellitePromise) {
-    const sat = await satellitePromise;
+  if (satelliteResult) {
+    const sat = satelliteResult;
     if (sat.rgba && sat.rgba.length === mosaic.width * mosaic.height * 4) {
       underlaySatellite(mosaic.rgba, sat.rgba, mosaic.width, mosaic.height);
       satelliteStatus = "ok";
