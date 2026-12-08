@@ -345,14 +345,21 @@ function cropToMaskBounds(
   let maxX = -1;
   let maxY = -1;
   for (let y = 0; y < height; y++) {
+    const row = y * width;
+    let first = -1;
     for (let x = 0; x < width; x++) {
-      if (mask[y * width + x]) {
-        minX = Math.min(minX, x);
-        minY = Math.min(minY, y);
-        maxX = Math.max(maxX, x);
-        maxY = Math.max(maxY, y);
+      if (mask[row + x]) {
+        first = x;
+        break;
       }
     }
+    if (first < 0) continue;
+    let last = width - 1;
+    while (last > first && !mask[row + last]) last--;
+    if (first < minX) minX = first;
+    if (last > maxX) maxX = last;
+    if (y < minY) minY = y;
+    maxY = y;
   }
   if (maxX < 0) return { rgba, width, height, originX, originY };
   minX = Math.max(0, minX - 2);
@@ -363,14 +370,8 @@ function cropToMaskBounds(
   const h = maxY - minY + 1;
   const out = new Uint8Array(w * h * 4);
   for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      const si = ((minY + y) * width + (minX + x)) * 4;
-      const di = (y * w + x) * 4;
-      out[di] = rgba[si];
-      out[di + 1] = rgba[si + 1];
-      out[di + 2] = rgba[si + 2];
-      out[di + 3] = rgba[si + 3];
-    }
+    const si = ((minY + y) * width + minX) * 4;
+    out.set(rgba.subarray(si, si + w * 4), y * w * 4);
   }
   return {
     rgba: out,

@@ -20,7 +20,9 @@ type SurveyKind = "rs" | "ms";
 
 const CLIENT_TIMEOUT_MS = 240_000;
 const PREVIEW_MAX_DIM = 2048;
-const DOWNLOAD_MAX_DIM = 6144;
+// The export is capped by the Workers subrequest budget (zoom 17 for large mouzas), so asking for more
+// pixels only adds CPU time and risks Cloudflare Error 1102; request the same size as the preview.
+const DOWNLOAD_MAX_DIM = 2048;
 const PDF_MAX_DIM = 4096;
 
 function blobToDataUrl(blob: Blob): Promise<string> {
