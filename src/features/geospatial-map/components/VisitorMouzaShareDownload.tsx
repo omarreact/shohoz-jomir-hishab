@@ -321,7 +321,7 @@ export default function VisitorMouzaShareDownload() {
         <div>
           <h2 className="text-xl font-black text-[#1f3e42]">মৌজা ম্যাপ ব্রাউজ → প্রিভিউ → PDF</h2>
           <p className="mt-1 text-xs leading-5 text-[#6d807b]">
-            বিভাগ → জেলা → উপজেলা → সার্ভে → ম্যাপ তালিকা নির্বাচন করুন। Existing GIS workspace অপরিবর্তিত আছে।
+            বিভাগ → জেলা → উপজেলা → সার্ভে → ম্যাপ তালিকা ধাপে ধাপে বেছে নিন, তারপর প্রিভিউ দেখে PDF বা PNG নামান।
           </p>
         </div>
       </div>
@@ -432,7 +432,7 @@ export default function VisitorMouzaShareDownload() {
           </a>
 
           <p className="mt-3 text-[11px] leading-5 text-[#73827d]">
-            LandBD PDF হলো selected GIS preview-এর generated A4 copy—সরকারি প্রত্যয়িত মৌজা নকশা নয়। Authorized national source পাওয়া না পর্যন্ত unsupported division-এ data fabricate করা হবে না।
+            LandBD PDF হলো নির্বাচিত GIS প্রিভিউয়ের একটি A4 কপি, সরকারি প্রত্যয়িত মৌজা নকশা নয়। অনুমোদিত সরকারি উৎস না পাওয়া পর্যন্ত অন্য বিভাগের জন্য কোনো ডেটা বানানো হবে না।
           </p>
         </div>
 

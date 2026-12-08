@@ -78,9 +78,9 @@ export default function MouzaMapPageTabs({ demoBrowserEnabled }: { demoBrowserEn
                 <h3 className="text-sm font-black">GIS প্রক্রিয়া</h3>
                 <div className="mt-4 space-y-4">
                   {[
-                    ["01","কভারেজ ও সার্ভে","ঢাকা coverage → RS / MS → জেলা → উপজেলা"],
+                    ["01","কভারেজ ও সার্ভে","ঢাকা কভারেজ → RS / MS → জেলা → উপজেলা"],
                     ["02","ম্যাপ তালিকা ও প্রিভিউ","মৌজা / JL বেছে অন-ডিমান্ড GIS প্রিভিউ"],
-                    ["03","ডাউনলোড ও উৎস","Visitor PNG · Admin Vector PDF · সরকারি DLRS যাচাই"],
+                    ["03","ডাউনলোড ও উৎস","সবার জন্য PNG · অ্যাডমিনের জন্য ভেক্টর PDF · সরকারি DLRS যাচাই"],
                   ].map(([no,title,detail])=>(
                     <div key={no} className="flex gap-3"><span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[#f1e9d9] text-xs font-black text-[#aa7149]">{no}</span><div><p className="text-xs font-black">{title}</p><p className="mt-1 text-[11px] leading-5 text-[#718079]">{detail}</p></div></div>
                   ))}
