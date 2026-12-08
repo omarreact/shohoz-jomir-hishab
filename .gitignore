@@ -64,3 +64,4 @@ prisma/*.db-wal
 /.open-next/
 /.wrangler/
 /cloudflare-env.d.ts
+qa-artifacts/
