@@ -8,6 +8,19 @@ import { isStaffRole } from "@/src/modules/auth/roles";
 import { FEATURE_ROUTES, FEATURE_LABELS } from "@/src/shared/config/feature-routes";
 import { NAV_SECTIONS, isFeatureRouteActive } from "@/src/shared/config/navigation";
 
+/** Mobile header titles for the map pages, matching each page's own <title> (without " | LandBD"). */
+export const MAP_PAGE_MOBILE_TITLES: ReadonlyArray<readonly [route: string, title: string]> = [
+  ["/geospatial-map", "জিআইএস ম্যাপ: রাজউক দাগ ও স্যাটেলাইট"],
+  ["/mouza-map", "মৌজা ম্যাপ: প্রিভিউ ও ডাউনলোড"],
+  ["/orthophoto", "অর্থোফটো ও জরিপ চিত্র"],
+  ["/rajuk-test", "রাজউক প্লট যাচাই"],
+];
+
+export function mapPageMobileTitle(pathname: string): string | null {
+  const match = MAP_PAGE_MOBILE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`));
+  return match ? match[1] : null;
+}
+
 /** Native-style mobile app bar. Normal-flow except the full-screen GIS workspace. */
 export default function MobileAppHeader() {
   const pathname = usePathname() || "/";
@@ -15,11 +28,11 @@ export default function MobileAppHeader() {
   const onMap = pathname.startsWith("/geospatial-map") || pathname.startsWith("/lios-map");
   const activeKey = NAV_SECTIONS.flatMap((section) => section.keys)
     .find((key) => isFeatureRouteActive(pathname, FEATURE_ROUTES[key]));
-  const title = pathname === "/"
+  const title = mapPageMobileTitle(pathname) ?? (pathname === "/"
     ? "LandBD"
     : pathname === FEATURE_ROUTES.allServices
       ? "সকল সেবা"
-      : (activeKey ? FEATURE_LABELS[activeKey].bn : "LandBD");
+      : (activeKey ? FEATURE_LABELS[activeKey].bn : "LandBD"));
   const accountHref = isLoggedIn && isStaffRole(user?.role)
     ? FEATURE_ROUTES.admin
     : isLoggedIn ? FEATURE_ROUTES.home : FEATURE_ROUTES.login;
