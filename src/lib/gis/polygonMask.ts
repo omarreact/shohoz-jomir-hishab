@@ -43,21 +43,31 @@ export function rasterizePolygonMask(opts: {
   minY = Math.max(0, minY);
   maxY = Math.min(height - 1, maxY);
 
-  for (let y = minY; y <= maxY; y++) {
-    const ys = y + 0.5;
-    const nodes: number[] = [];
-    for (const ring of pixelRings) {
-      for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-        const yi = ring[i][1];
-        const yj = ring[j][1];
+  // Bucket edge crossings per scanline (cost ~ total edge height) instead of scanning every edge for every row.
+  const rowNodes: number[][] = new Array(maxY - minY + 1);
+  for (const ring of pixelRings) {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const yi = ring[i][1];
+      const yj = ring[j][1];
+      if (yi === yj) continue;
+      const lo = Math.max(minY, Math.floor(Math.min(yi, yj) - 0.5) - 1);
+      const hi = Math.min(maxY, Math.ceil(Math.max(yi, yj) + 0.5) + 1);
+      if (lo > hi) continue;
+      const xi = ring[i][0];
+      const xj = ring[j][0];
+      for (let y = lo; y <= hi; y++) {
+        const ys = y + 0.5;
         if ((yi > ys) !== (yj > ys)) {
-          const xi = ring[i][0];
-          const xj = ring[j][0];
           const x = xi + ((ys - yi) * (xj - xi)) / (yj - yi);
-          nodes.push(x);
+          (rowNodes[y - minY] ??= []).push(x);
         }
       }
     }
+  }
+
+  for (let y = minY; y <= maxY; y++) {
+    const nodes = rowNodes[y - minY];
+    if (!nodes) continue;
     nodes.sort((a, b) => a - b);
     for (let n = 0; n + 1 < nodes.length; n += 2) {
       let x0 = Math.ceil(nodes[n]);
@@ -65,8 +75,7 @@ export function rasterizePolygonMask(opts: {
       if (x1 < 0 || x0 >= width) continue;
       x0 = Math.max(0, x0);
       x1 = Math.min(width - 1, x1);
-      const row = y * width;
-      for (let x = x0; x <= x1; x++) mask[row + x] = 1;
+      mask.fill(1, y * width + x0, y * width + x1 + 1);
     }
   }
   return mask;
