@@ -14,6 +14,12 @@ describe("mobile header titles for map pages", () => {
   it.each(MAP_PAGE_MOBILE_TITLES)("%s header matches the page's own title", (route, title) => {
     const src = fs.readFileSync(path.join(ROOT, TITLE_FILES[route]), "utf8");
     const pageTitle = src.match(/title:\s*"([^"]+)"/)?.[1];
+    if (route === "/geospatial-map") {
+      // Shorter on purpose: the full title is cut off in the phone header. The browser-tab title stays full.
+      expect(title).toBe("জিআইএস ম্যাপ");
+      expect(pageTitle).toBe("জিআইএস ম্যাপ: রাজউক দাগ ও স্যাটেলাইট | LandBD");
+      return;
+    }
     expect(pageTitle).toBe(`${title} | LandBD`);
   });
 

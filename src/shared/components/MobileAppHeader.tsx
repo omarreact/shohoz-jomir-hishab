@@ -8,9 +8,10 @@ import { isStaffRole } from "@/src/modules/auth/roles";
 import { FEATURE_ROUTES, FEATURE_LABELS } from "@/src/shared/config/feature-routes";
 import { NAV_SECTIONS, isFeatureRouteActive } from "@/src/shared/config/navigation";
 
-/** Mobile header titles for the map pages, matching each page's own <title> (without " | LandBD"). */
+/** Mobile header titles for the map pages, matching each page's own <title> (without " | LandBD").
+ * /geospatial-map uses a shorter title so it fits the phone header bar. */
 export const MAP_PAGE_MOBILE_TITLES: ReadonlyArray<readonly [route: string, title: string]> = [
-  ["/geospatial-map", "জিআইএস ম্যাপ: রাজউক দাগ ও স্যাটেলাইট"],
+  ["/geospatial-map", "জিআইএস ম্যাপ"],
   ["/mouza-map", "মৌজা ম্যাপ: প্রিভিউ ও ডাউনলোড"],
   ["/orthophoto", "অর্থোফটো ও জরিপ চিত্র"],
   ["/rajuk-test", "রাজউক প্লট যাচাই"],
