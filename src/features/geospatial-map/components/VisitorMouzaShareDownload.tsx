@@ -343,7 +343,7 @@ export default function VisitorMouzaShareDownload() {
                 <option value="">{loadingDivisions ? "বিভাগ লোড হচ্ছে…" : "বিভাগ নির্বাচন করুন"}</option>
                 {divisions.map((division) => (
                   <option key={division.code} value={division.code}>
-                    {division.name}{division.supported ? " · GIS coverage" : " · source pending"}
+                    {division.name}{division.supported ? " · জিআইএস তথ্য আছে" : " · তথ্য শীঘ্রই"}
                   </option>
                 ))}
               </select>
@@ -403,7 +403,7 @@ export default function VisitorMouzaShareDownload() {
           ) : null}
 
           <div className="mt-5 rounded-2xl border border-[#e0e7dd] bg-[#f3f7f1] p-4">
-            <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#507b72]">LIVE SELECTION</p>
+            <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#507b72]">বর্তমান নির্বাচন</p>
             <p className="mt-1 text-sm font-black text-[#274447]">{selectionLabel}</p>
             <p className="mt-2 text-xs leading-5 text-[#6b7e78]">
               {selectedDivision?.name || "—"} · {selectedDistrict?.m_district || "—"} · {selectedUpazila?.upazila_ps || "—"} · {surveyKind.toUpperCase()}
