@@ -58,6 +58,7 @@ export default function VisitorMouzaShareDownload() {
   const [elapsed, setElapsed] = useState(0);
   const [previewUrl, setPreviewUrl] = useState("");
   const [satelliteMissing, setSatelliteMissing] = useState(false);
+  const [tilesMissing, setTilesMissing] = useState(false);
   const [error, setError] = useState("");
   const [coverageNote, setCoverageNote] = useState("");
 
@@ -232,6 +233,7 @@ export default function VisitorMouzaShareDownload() {
       }
       const satellite = res.headers.get("X-LandBD-Satellite");
       setSatelliteMissing(satellite === "unavailable");
+      setTilesMissing(Number(res.headers.get("X-LandBD-Tiles-Blocked") || "0") > 0);
       return await res.blob();
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -459,6 +461,11 @@ export default function VisitorMouzaShareDownload() {
         {previewUrl && satelliteMissing ? (
           <p role="status" className="mt-3 rounded-xl border border-[#ead9b8] bg-[#fbf5e8] px-3 py-2 text-xs leading-5 text-[#7a5a22]">
             স্যাটেলাইট ছবি এই মুহূর্তে পাওয়া যায়নি, তাই শুধু দাগের সীমানা দেখানো হচ্ছে। কিছুক্ষণ পর আবার প্রিভিউ দেখুন।
+          </p>
+        ) : null}
+        {previewUrl && tilesMissing ? (
+          <p role="status" className="mt-3 rounded-xl border border-[#ead9b8] bg-[#fbf5e8] px-3 py-2 text-xs leading-5 text-[#7a5a22]">
+            কিছু দাগের সীমানা এই মুহূর্তে আনা যায়নি, তাই ম্যাপের কিছু অংশ ফাঁকা থাকতে পারে। কিছুক্ষণ পর আবার চেষ্টা করুন।
           </p>
         ) : null}
       </div>
