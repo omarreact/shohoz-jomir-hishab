@@ -51,3 +51,26 @@ export async function queryFirstByEquality(
   const doc = snapshot.docs[0];
   return { status: "ok", data: doc ? doc.data() : null, id: doc?.id };
 }
+
+/**
+ * Create a document with a caller-chosen id (fails if it already exists).
+ * Works on both runtimes; `createdAt` is set to the server time.
+ * Returns "unavailable" when no Firestore credentials are configured.
+ */
+export async function createDocumentWithId(
+  collection: string,
+  id: string,
+  data: Record<string, unknown>,
+): Promise<ReadAvailability> {
+  if (onWorkers()) {
+    const rest = await import("@/src/modules/database/firebaseRest");
+    if (!rest.hasFirebaseRestAdminCredentials()) return "unavailable";
+    await rest.adminCreateFirestoreDocument(collection, { ...data, createdAt: new Date() }, id);
+    return "ok";
+  }
+  const { db, isFirebaseAdminReady } = await import("@/src/modules/database/firebaseAdmin");
+  if (!isFirebaseAdminReady()) return "unavailable";
+  const { FieldValue } = await import("firebase-admin/firestore");
+  await db.collection(collection).doc(id).create({ ...data, createdAt: FieldValue.serverTimestamp() });
+  return "ok";
+}
