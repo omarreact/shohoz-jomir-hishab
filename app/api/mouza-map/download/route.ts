@@ -190,6 +190,8 @@ function attachmentResponse(result: Awaited<ReturnType<typeof exportMouzaRaster>
       "X-LandBD-CRS": result.meta.crs,
       "X-LandBD-Tiles": String(result.meta.tileCount),
       "X-LandBD-Plot-Count": String(result.meta.plotCount),
+      "X-LandBD-Satellite": result.meta.satellite,
+      ...(result.meta.satelliteReason ? { "X-LandBD-Satellite-Reason": result.meta.satelliteReason } : {}),
       Vary: "Accept-Encoding",
     },
   });

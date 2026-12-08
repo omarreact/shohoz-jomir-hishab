@@ -42,6 +42,8 @@ export type MouzaExportResult = {
     extent: BBox3857;
     tileCount: number;
     plotCount: number;
+    satellite: "off" | "ok" | "unavailable";
+    satelliteReason: string | null;
   };
 };
 
@@ -51,6 +53,8 @@ const MIN_ZOOM = 14;
 const MAX_DIM_DEFAULT = 6144;
 const MAX_TILES = 400;
 const CONCURRENCY = 6;
+/** Max RAJUK tile fetches per export (RS + MS combined) so the invocation stays under 50 external subrequests. */
+export const MAX_RAJUK_TILE_FETCHES = 32;
 
 function featureBelongsToMouza(feature: RajukPlotFeature, mauzaName: string): boolean {
   const target = mauzaName.trim().toLowerCase();
@@ -127,42 +131,101 @@ async function fetchTilePng(layerKey: "rs" | "ms", z: number, x: number, y: numb
   }
 }
 
+export type SatelliteBackdropResult = {
+  rgba: Uint8Array | null;
+  /** Short machine-readable reason when the backdrop is missing (safe to expose; no secrets). */
+  reason: string | null;
+};
+
+const ESRI_EXPORT_MAX_DIM = 4096;
+
 async function fetchSatelliteBackdrop(
   extent: { xmin: number; ymin: number; xmax: number; ymax: number },
   width: number,
   height: number,
-): Promise<Uint8Array | null> {
+): Promise<SatelliteBackdropResult> {
+  // Esri export caps images at 4096px per side; request a proportional size and let the
+  // underlay scale it up if the mosaic is larger.
+  const scale = Math.min(1, ESRI_EXPORT_MAX_DIM / Math.max(width, height));
+  const reqW = Math.max(1, Math.round(width * scale));
+  const reqH = Math.max(1, Math.round(height * scale));
   const params = new URLSearchParams({
     bbox: `${extent.xmin},${extent.ymin},${extent.xmax},${extent.ymax}`,
     bboxSR: "3857",
     imageSR: "3857",
-    size: `${width},${height}`,
+    size: `${reqW},${reqH}`,
     format: "png32",
     f: "image",
     transparent: "false",
   });
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 45_000);
+  const fail = (reason: string): SatelliteBackdropResult => {
+    console.warn("[LandBD][mouza-satellite] backdrop unavailable", { reason, size: `${reqW}x${reqH}` });
+    return { rgba: null, reason };
+  };
   try {
     const res = await fetch(
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?${params}`,
       { signal: controller.signal, headers: { Accept: "image/png,image/*" }, cache: "no-store" },
     );
-    const ct = res.headers.get("content-type") || "";
+    if (!res.ok) return fail(`http-${res.status}`);
     const buf = Buffer.from(await res.arrayBuffer());
-    console.log("[mouza-satellite] response", JSON.stringify({ status: res.status, ct, bytes: buf.length, magic: buf.subarray(0, 4).toString("hex"), want: `${width}x${height}`, head: buf[0] !== 0x89 ? buf.subarray(0, 200).toString("utf8") : "" }));
-    if (!res.ok) return null;
-    if (buf.length < 100 || buf[0] !== 0x89) return null;
-    const decoded = decodePng(buf);
-    console.log("[mouza-satellite] decoded", decoded.rgba.length, width * height * 4);
-    if (decoded.rgba.length !== width * height * 4) return null;
-    return decoded.rgba;
+    if (buf.length < 100 || buf[0] !== 0x89) return fail("not-png");
+    let decoded;
+    try {
+      decoded = decodePng(buf);
+    } catch (e) {
+      return fail(`decode-failed: ${e instanceof Error ? e.message.slice(0, 80) : "unknown"}`);
+    }
+    let rgba = decoded.rgba;
+    if (decoded.width !== reqW || decoded.height !== reqH) return fail(`size-mismatch-${decoded.width}x${decoded.height}`);
+    if (reqW !== width || reqH !== height) rgba = resampleRgba(rgba, reqW, reqH, width, height);
+    return { rgba, reason: null };
   } catch (e) {
-    console.log("[mouza-satellite] error", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
-    return null;
+    const msg = e instanceof Error ? e.message : String(e);
+    if (/too many subrequests/i.test(msg)) return fail("subrequest-limit");
+    if (e instanceof Error && e.name === "AbortError") return fail("timeout");
+    return fail(`fetch-error: ${msg.slice(0, 80)}`);
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Bilinear resample of an RGBA buffer (used when Esri returns a capped-size backdrop). */
+export function resampleRgba(
+  src: Uint8Array,
+  sw: number,
+  sh: number,
+  dw: number,
+  dh: number,
+): Uint8Array {
+  const out = new Uint8Array(dw * dh * 4);
+  const xr = sw / dw;
+  const yr = sh / dh;
+  for (let y = 0; y < dh; y++) {
+    const sy = Math.min(sh - 1, Math.max(0, (y + 0.5) * yr - 0.5));
+    const y0 = Math.floor(sy);
+    const y1 = Math.min(sh - 1, y0 + 1);
+    const fy = sy - y0;
+    for (let x = 0; x < dw; x++) {
+      const sx = Math.min(sw - 1, Math.max(0, (x + 0.5) * xr - 0.5));
+      const x0 = Math.floor(sx);
+      const x1 = Math.min(sw - 1, x0 + 1);
+      const fx = sx - x0;
+      const i00 = (y0 * sw + x0) * 4;
+      const i10 = (y0 * sw + x1) * 4;
+      const i01 = (y1 * sw + x0) * 4;
+      const i11 = (y1 * sw + x1) * 4;
+      const o = (y * dw + x) * 4;
+      for (let c = 0; c < 4; c++) {
+        const top = src[i00 + c] * (1 - fx) + src[i10 + c] * fx;
+        const bot = src[i01 + c] * (1 - fx) + src[i11 + c] * fx;
+        out[o + c] = Math.round(top * (1 - fy) + bot * fy);
+      }
+    }
+  }
+  return out;
 }
 
 function underlaySatellite(base: Uint8Array, satellite: Uint8Array, width: number, height: number): void {
@@ -367,6 +430,17 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
   const layerKeys: Array<"rs" | "ms"> =
     req.layers === "combined" ? ["rs", "ms"] : req.layers === "ms" ? ["ms"] : ["rs"];
 
+  // Keep the RAJUK tile fan-out inside the Workers Free external-subrequest budget (50),
+  // leaving room for plot queries, token lookups, access checks and the satellite export.
+  while (
+    tileCount * layerKeys.length > MAX_RAJUK_TILE_FETCHES &&
+    z > MIN_ZOOM
+  ) {
+    z -= 1;
+    range = tileRangeForBbox(bbox, z, TILE_SIZE);
+    tileCount = (range.maxX - range.minX + 1) * (range.maxY - range.minY + 1);
+  }
+
   const jobs: Array<{ layerKey: "rs" | "ms"; z: number; x: number; y: number }> = [];
   for (const layerKey of layerKeys) {
     for (let ty = range.minY; ty <= range.maxY; ty++) {
@@ -374,6 +448,29 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
         jobs.push({ layerKey, z, x: tx, y: ty });
       }
     }
+  }
+
+  // Cloudflare Workers (Free plan) allow 50 external subrequests per invocation. The RAJUK
+  // tile fan-out (RS + MS tiles) plus plot/token lookups can exhaust that budget, and the
+  // satellite export — previously fetched last — then failed with "Too many subrequests"
+  // and was silently skipped. Fetch the single satellite image first so it always gets a slot.
+  let satellitePromise: Promise<SatelliteBackdropResult> | null = null;
+  if (req.satellite) {
+    const tilesX = range.maxX - range.minX + 1;
+    const tilesY = range.maxY - range.minY + 1;
+    const origin = tileOrigin3857(z, range.minX, range.minY, TILE_SIZE);
+    const mw = tilesX * TILE_SIZE;
+    const mh = tilesY * TILE_SIZE;
+    satellitePromise = fetchSatelliteBackdrop(
+      {
+        xmin: origin.originX,
+        ymin: origin.originY - mh * origin.resolution,
+        xmax: origin.originX + mw * origin.resolution,
+        ymax: origin.originY,
+      },
+      mw,
+      mh,
+    );
   }
 
   const fetched = await mapPool(jobs, CONCURRENCY, async (job) => {
@@ -396,18 +493,17 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
     tileRgba,
   });
 
-  if (req.satellite) {
-    const sat = await fetchSatelliteBackdrop(
-      {
-        xmin: mosaic.originX,
-        ymin: mosaic.originY - mosaic.height * mosaic.resolution,
-        xmax: mosaic.originX + mosaic.width * mosaic.resolution,
-        ymax: mosaic.originY,
-      },
-      mosaic.width,
-      mosaic.height,
-    );
-    if (sat) underlaySatellite(mosaic.rgba, sat, mosaic.width, mosaic.height);
+  let satelliteStatus: "off" | "ok" | "unavailable" = "off";
+  let satelliteReason: string | null = null;
+  if (satellitePromise) {
+    const sat = await satellitePromise;
+    if (sat.rgba && sat.rgba.length === mosaic.width * mosaic.height * 4) {
+      underlaySatellite(mosaic.rgba, sat.rgba, mosaic.width, mosaic.height);
+      satelliteStatus = "ok";
+    } else {
+      satelliteStatus = "unavailable";
+      satelliteReason = sat.reason ?? "size-mismatch";
+    }
   }
 
   const mask = rasterizePolygonMask({
@@ -446,6 +542,8 @@ export async function exportMouzaRaster(req: MouzaExportRequest): Promise<MouzaE
     },
     tileCount,
     plotCount: features.length,
+    satellite: satelliteStatus,
+    satelliteReason,
   };
 
   if (req.format === "png" || req.format === "jpeg") {
