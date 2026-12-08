@@ -79,7 +79,7 @@ export default async function ReportVerificationPage({
         <div className="border-b border-slate-200 bg-slate-50 px-5 py-5 sm:px-7">
           <p className="text-sm font-bold text-[#006a4e]">ল্যান্ডবিডি · ডকুমেন্ট যাচাই</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-950">{isKhatianView ? "খতিয়ান যাচাই" : "রিপোর্ট যাচাই"}</h1>
-          <p className="mt-2 break-all font-mono text-sm text-slate-600">{reportId}</p>
+          <p className="mt-2 break-all font-mono text-sm text-slate-600" data-bangla-ignore="true" translate="no">{reportId}</p>
         </div>
 
         <div className="p-5 sm:p-7">
@@ -121,7 +121,7 @@ export default async function ReportVerificationPage({
             <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-950">
               {validFormat
                 ? "এই রিপোর্ট আইডি দিয়ে ল্যান্ডবিডিতে তৈরি কোনো রিপোর্ট পাওয়া যায়নি। আইডিটি সঠিক কিনা যাচাই করুন।"
-                : "রিপোর্ট আইডিটি সঠিক নয়। পিডিএফের QR কোড বা ছাপা আইডি (যেমন LANDBD-XXXXXXXX) আবার মিলিয়ে দেখুন।"}
+                : <>রিপোর্ট আইডিটি সঠিক নয়। পিডিএফের QR কোড বা ছাপা আইডি (যেমন <span data-bangla-ignore="true" translate="no">LANDBD-XXXXXXXX</span>) আবার মিলিয়ে দেখুন।</>}
             </div>
           )}
 
