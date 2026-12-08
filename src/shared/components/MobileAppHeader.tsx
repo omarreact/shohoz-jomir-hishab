@@ -34,7 +34,7 @@ export default function MobileAppHeader() {
       <div className="mx-auto flex h-[4.25rem] max-w-[1600px] items-center gap-2.5 px-3 sm:px-4">
         <Link
           href="/"
-          aria-label="LandBD হোম"
+          aria-label="ল্যান্ডবিডি হোম"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--brand-gold)] text-[var(--primary-foreground)] no-underline shadow-sm"
         >
           {onMap ? <MapPinned size={21} /> : <Home size={21} />}

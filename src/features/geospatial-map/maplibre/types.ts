@@ -13,6 +13,12 @@ import {
   type WaybackRelease,
 } from "../wayback/waybackReleases";
 
+import {
+  OSM_MAX_NATIVE_ZOOM,
+  WORLD_IMAGERY_ATTRIBUTION,
+  WORLD_IMAGERY_MAX_NATIVE_ZOOM,
+  WORLD_IMAGERY_TILE_URL,
+} from "./basemapZoom";
 export type BasemapKey = "osm" | "light" | "satellite" | "sentinel2016" | "wayback";
 export type MapRasterKey = "dap" | "rs" | "ms" | "flood" | "boundary" | "transport";
 export type VectorKey = "rsBoundary" | "msBoundary" | "selectedPlot" | "location" | "accuracy" | "rsPlotLabels" | "msPlotLabels";
@@ -158,7 +164,7 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
     ],
     tileSize: 256,
     attribution: "© OpenStreetMap contributors",
-    maxzoom: 21,
+    maxzoom: OSM_MAX_NATIVE_ZOOM,
   },
   light: {
     type: "raster",
@@ -173,12 +179,10 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
   },
   satellite: {
     type: "raster",
-    tiles: [
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    ],
+    tiles: [WORLD_IMAGERY_TILE_URL],
     tileSize: 256,
-    attribution: "Esri, Maxar, Earthstar Geographics",
-    maxzoom: 21,
+    attribution: WORLD_IMAGERY_ATTRIBUTION,
+    maxzoom: WORLD_IMAGERY_MAX_NATIVE_ZOOM,
   },
   sentinel2016: {
     type: "raster",

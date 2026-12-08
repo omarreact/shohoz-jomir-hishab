@@ -1,6 +1,7 @@
 import { checkServiceAccess } from "@/src/lib/service-entitlement";
 import { providers } from "@/src/features/land-records/server/provider";
 import { getDistricts, getMouzas, getUpazilas } from "@/src/services/rajuk/rajukQuery.service";
+import { isRajukGuid } from "@/src/services/rajuk/rajukGuid";
 
 export const dynamic = "force-dynamic";
 
@@ -61,8 +62,8 @@ export async function GET(request: Request) {
 
     if (action === "upazilas") {
       const districtGuid = params.get("d_guid")?.trim();
-      if (!districtGuid || !/^[\w-]+$/.test(districtGuid)) {
-        return Response.json({ error: "Valid d_guid is required" }, { status: 400 });
+      if (!isRajukGuid(districtGuid)) {
+        return Response.json({ error: "জেলার পরিচয় (d_guid) সঠিক নয়" }, { status: 400 });
       }
       return Response.json(
         { features: await getUpazilas(districtGuid, kind) },
@@ -72,8 +73,8 @@ export async function GET(request: Request) {
 
     if (action === "mouzas") {
       const upazilaGuid = params.get("t_guid")?.trim();
-      if (!upazilaGuid || !/^[\w-]+$/.test(upazilaGuid)) {
-        return Response.json({ error: "Valid t_guid is required" }, { status: 400 });
+      if (!isRajukGuid(upazilaGuid)) {
+        return Response.json({ error: "উপজেলার পরিচয় (t_guid) সঠিক নয়" }, { status: 400 });
       }
       return Response.json(
         { features: await getMouzas(upazilaGuid, kind) },

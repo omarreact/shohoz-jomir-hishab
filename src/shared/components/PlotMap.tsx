@@ -26,6 +26,11 @@ import {
   waybackTileUrl,
   type WaybackRelease,
 } from "@/src/features/geospatial-map/wayback/waybackReleases";
+import {
+  WORLD_IMAGERY_ATTRIBUTION,
+  WORLD_IMAGERY_MAX_NATIVE_ZOOM,
+  WORLD_IMAGERY_TILE_URL,
+} from "@/src/features/geospatial-map/maplibre/basemapZoom";
 
 type BaseLayer = "street" | "satellite" | "wayback";
 
@@ -125,8 +130,8 @@ export default function PlotMap({
         { attribution: "&copy; OSM &copy; CARTO", subdomains: "abcd", maxZoom: 21 },
       );
       const satellite = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-        { attribution: "Esri, Maxar, Earthstar Geographics", maxZoom: 21 },
+        WORLD_IMAGERY_TILE_URL,
+        { attribution: WORLD_IMAGERY_ATTRIBUTION, maxNativeZoom: WORLD_IMAGERY_MAX_NATIVE_ZOOM, maxZoom: 21 },
       );
       const wayback = L.tileLayer(waybackTileUrl(DEFAULT_WAYBACK_RELEASE), {
         attribution: waybackAttribution(DEFAULT_WAYBACK_RELEASE),
