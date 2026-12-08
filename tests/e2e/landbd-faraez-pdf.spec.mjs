@@ -39,6 +39,7 @@ test("Faraez result downloads one coherent A4 report with the textual distributi
   await allowPublicService(page);
   await page.goto("/faraez", { waitUntil: "domcontentloaded" });
 
+  await page.getByRole("button", { name: "স্ত্রী একজন যোগ করুন" }).click();
   await page.getByPlaceholder("যেমন: ১০০", { exact: true }).fill("100");
   await page.getByRole("button", { name: /সম্পত্তি বন্টন করুন/ }).click();
 
@@ -50,7 +51,8 @@ test("Faraez result downloads one coherent A4 report with the textual distributi
 
   // The chart is deliberately excluded from PDF so it cannot become a
   // chart-only/near-empty sheet. The textual legal distribution must remain.
-  await expect(result.locator("[data-pdf-exclude='1']")).toHaveCount(1);
+  // The mobile summary strip is also excluded, so allow any number >= 1.
+  expect(await result.locator("[data-pdf-exclude='1']").count()).toBeGreaterThanOrEqual(1);
 
   const downloadPromise = page.waitForEvent("download");
   await result.getByRole("button", { name: "রিপোর্ট ডাউনলোড করুন" }).click();

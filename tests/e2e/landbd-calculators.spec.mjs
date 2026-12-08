@@ -45,7 +45,7 @@ test.describe("LandBD calculator common-flow QA", () => {
   test("khatiyan quick calculator accepts Bangla digits and produces a non-zero result", async ({ page }) => {
     await gotoTool(page, "/khatiyan");
 
-    await page.getByRole("tab", { name: /কুইক/ }).click();
+    await page.getByRole("tab", { name: /দ্রুত/ }).click();
     const land = page.getByPlaceholder("উদাহরণ: ৫০");
     await land.fill("৫০");
     await expect(land).toHaveValue("৫০");
@@ -65,6 +65,7 @@ test.describe("LandBD calculator common-flow QA", () => {
   test("faraez calculator completes a common spouse-only distribution flow", async ({ page }) => {
     await gotoTool(page, "/faraez");
 
+    await page.getByRole("button", { name: "স্ত্রী একজন যোগ করুন" }).click();
     await page.getByPlaceholder("যেমন: ১০০", { exact: true }).fill("100");
     await page.getByRole("button", { name: /সম্পত্তি বন্টন করুন/ }).click();
 
