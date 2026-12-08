@@ -15,5 +15,10 @@ export const metadata: Metadata = {
  * advanced layer/control experience inside GeospatialMapClient/MapLibreMap.
  */
 export default function UrbanPlanningMapPage() {
-  return <ServicePaywallGate serviceId="geospatial-map"><GeospatialMapClient /></ServicePaywallGate>;
+  return (
+    <>
+      <h1 className="sr-only">জিআইএস ম্যাপ: রাজউক দাগ ও স্যাটেলাইট</h1>
+      <ServicePaywallGate serviceId="geospatial-map"><GeospatialMapClient /></ServicePaywallGate>
+    </>
+  );
 }

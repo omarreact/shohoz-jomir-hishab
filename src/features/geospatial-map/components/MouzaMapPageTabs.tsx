@@ -22,7 +22,7 @@ export default function MouzaMapPageTabs({ demoBrowserEnabled }: { demoBrowserEn
         <div aria-hidden="true" className="pointer-events-none absolute inset-0 opacity-[.24]" style={{ backgroundImage:"linear-gradient(#b7cbbd 1px,transparent 1px),linear-gradient(90deg,#b7cbbd 1px,transparent 1px)",backgroundSize:"34px 34px" }}/>
         <div className="relative mx-auto grid max-w-[1400px] items-end gap-5 px-4 pb-9 pt-10 sm:px-8 md:grid-cols-[1fr_280px] md:py-14">
           <div>
-            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#bdd3c6] bg-white/80 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.12em] text-[#28636b]"><MapPinned size={14}/> Bangladesh · cadastral workspace</p>
+            <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-[#bdd3c6] bg-white/80 px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-[.12em] text-[#28636b]"><MapPinned size={14}/> বাংলাদেশ · মৌজা মানচিত্র কর্মক্ষেত্র</p>
             <h1 className="max-w-[720px] text-4xl font-black leading-[1.16] tracking-[-.05em] text-[#183c41] sm:text-5xl">মৌজা নকশা <span className="text-[#bc7651]">থেকে</span><br/>জমির তথ্য পর্যন্ত।</h1>
             <p className="mt-4 max-w-2xl text-sm leading-7 text-[#57706b]">প্রাপ্য RAJUK জরিপ ডেটা দিয়ে কভারেজ ও সার্ভে বেছে মৌজা ম্যাপ তালিকা ব্রাউজ করুন, অন-ডিমান্ড প্রিভিউ দেখুন, GIS শেয়ার কপি ডাউনলোড করুন এবং সরকারি DLRS/Settlement PDF উৎস যাচাই করুন।</p>
             <div className="mt-5 flex flex-wrap gap-2">
@@ -31,7 +31,7 @@ export default function MouzaMapPageTabs({ demoBrowserEnabled }: { demoBrowserEn
             </div>
           </div>
           <div className="rounded-[25px] border border-[#bad0c4] bg-white/90 p-5 shadow-[0_15px_38px_rgba(28,70,59,.08)]">
-            <p className="text-[10px] font-black tracking-[.17em] text-[#ca7950]">SOURCE PROVENANCE</p>
+            <p className="text-[10px] font-black tracking-[.17em] text-[#ca7950]">তথ্যের উৎস</p>
             <div className="mt-3 flex items-center gap-3"><span className="grid h-11 w-11 place-items-center rounded-2xl bg-[#e3eee9] text-[#235f66]"><ShieldCheck size={23}/></span><div><p className="text-sm font-black">তথ্যের উৎস আগে</p><p className="text-[11px] text-[#687b72]">Record, map & survey এক নয়</p></div></div>
             <p className="mt-3 text-xs leading-6 text-[#607772]">{GIS_COVERAGE_NOTE}</p>
           </div>
