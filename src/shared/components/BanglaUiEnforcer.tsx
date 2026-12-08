@@ -45,17 +45,35 @@ let deferUntilHydrated: ((node: Node) => void) | null = null;
 let forceLocalize = false;
 let initialPass = false;
 
-function isOwnedByReact(element: Element | null): boolean {
-  if (!element) return true;
-  for (const key in element) {
+function hasReactKeys(node: Node): boolean {
+  for (const key in node) {
     if (key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")) return true;
   }
   return false;
 }
 
+function isOwnedByReact(element: Element | null): boolean {
+  if (!element) return true;
+  return hasReactKeys(element);
+}
+
+/**
+ * A server-rendered text node is safe to edit only after React has hydrated
+ * *that* node. React tags hydrated text instances directly; a lone text child
+ * is compared as part of its parent element, which is tagged afterwards. A
+ * tagged parent alone is not enough: siblings inside a still-dehydrated
+ * Suspense boundary share that parent (this raced and caused React #418).
+ */
+function isTextHydrated(node: Text): boolean {
+  if (hasReactKeys(node)) return true;
+  const parent = node.parentElement;
+  if (!parent) return true;
+  return parent.childNodes.length === 1 && hasReactKeys(parent);
+}
+
 function localizeTextNode(node: Text): void {
   if (shouldSkipNode(node)) return;
-  if (initialPass && !forceLocalize && !isOwnedByReact(node.parentElement)) {
+  if (initialPass && !forceLocalize && !isTextHydrated(node)) {
     deferUntilHydrated?.(node);
     return;
   }
@@ -130,10 +148,16 @@ export default function BanglaUiEnforcer() {
       deferred.clear();
       for (const [node, tries] of batch) {
         if (!node.isConnected) continue;
-        const owner = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
-        if (isOwnedByReact(owner) || tries >= MAX_DEFER_TRIES) {
+        const isText = node.nodeType === Node.TEXT_NODE;
+        const ready = isText ? isTextHydrated(node as Text) : isOwnedByReact(node as Element);
+        if (ready || tries >= MAX_DEFER_TRIES) {
           forceLocalize = true;
-          try { localizeTree(node); } finally { forceLocalize = false; }
+          try {
+            // Only the deferred node itself: an element was deferred for its
+            // attributes; its text children are deferred individually.
+            if (isText) localizeTextNode(node as Text);
+            else localizeAttributes(node as Element);
+          } finally { forceLocalize = false; }
         } else {
           deferred.set(node, tries + 1);
         }
