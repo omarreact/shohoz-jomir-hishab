@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Nikosh used to be bundled from app/public/fonts, but the shipped file failed
+   browser font sanitising (OTS "name" table) on every page and its licence does
+   not allow a repaired copy. --font-nikosh is kept as a compatibility alias for
+   report/PDF styles and now resolves to the Kalpurush + system Bengali stack. */
+:root {
+  --font-nikosh: "Kalpurush", "Noto Sans Bengali", "Nirmala UI", "Vrinda", "Bangla Sangam MN";
+}
+
 @theme {
   --color-bd-green: var(--primary);
   --color-bd-red: #ef4444;

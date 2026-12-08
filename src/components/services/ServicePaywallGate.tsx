@@ -84,8 +84,22 @@ export default function ServicePaywallGate({ serviceId, children }: { serviceId:
   }
 
   if (access?.allowed) return <>{children}</>;
+  // While the access check runs, show a neutral skeleton instead of the
+  // payment card: most services are free, and flashing a payment prompt
+  // on every page load looked like a paywall.
+  if (!access && !accessError) {
+    return <div role="status" aria-live="polite" className="mx-auto w-full max-w-6xl px-3 pb-16 pt-4 sm:px-5 lg:px-8">
+      <span className="sr-only">সেবা লোড হচ্ছে…</span>
+      <div className="animate-pulse rounded-3xl border border-[#006a4e]/10 bg-[#f2f8f4] p-6 dark:border-slate-800 dark:bg-slate-900">
+        <div className="h-4 w-32 rounded bg-[#006a4e]/15" />
+        <div className="mt-3 h-8 w-64 max-w-full rounded bg-[#006a4e]/15" />
+        <div className="mt-3 h-4 w-full max-w-xl rounded bg-[#006a4e]/10" />
+      </div>
+      <div className="mt-5 h-64 animate-pulse rounded-3xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900" />
+    </div>;
+  }
   return <section lang="bn" className="mx-auto my-8 max-w-xl rounded-3xl border border-emerald-100 bg-white p-5 text-center shadow-sm sm:p-8">
-    <div className="mx-auto mb-3 w-fit rounded-xl bg-emerald-900 px-4 py-2 text-2xl font-black text-white">Pin<span className="text-emerald-200">Pay</span></div>
+    <div aria-hidden className="mx-auto mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-[#006a4e]/10 text-2xl">🔒</div>
     <h2 className="text-xl font-black">{access?.enabled === false ? "সেবাটি সাময়িক বন্ধ" : "সেবা প্রবেশাধিকার"}</h2>
     <p role="status" className="my-3 text-[17px] leading-7 text-slate-700">
       {message || accessError || (!access ? "যাচাই চলছে…" : access.paid ? "সেবাটি ব্যবহার করতে পেমেন্ট প্রয়োজন।" : "সেবাটি পাওয়া যাচ্ছে না।")}
@@ -97,7 +111,7 @@ export default function ServicePaywallGate({ serviceId, children }: { serviceId:
         : methodsError
           ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">পেমেন্ট পদ্ধতি লোড করা যায়নি। পরে আবার চেষ্টা করুন।</p>
           : methods.length === 0
-            ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">PinPay এখনো চালু করা হয়নি। পরে আবার চেষ্টা করুন।</p>
+            ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">এই সেবার অনলাইন পেমেন্ট এখনো চালু হয়নি। পরে আবার চেষ্টা করুন বা যোগাযোগ পাতায় জানান।</p>
             : <>
               <fieldset className="text-left">
                 <legend className="mb-3 text-sm font-bold">পেমেন্ট পদ্ধতি নির্বাচন করুন</legend>
@@ -110,7 +124,7 @@ export default function ServicePaywallGate({ serviceId, children }: { serviceId:
                 </div>
               </fieldset>
               <button type="button" disabled={busy} onClick={() => void buy()} className="mt-5 min-h-12 w-full rounded-2xl bg-emerald-800 px-5 py-3 font-bold text-white disabled:opacity-40">
-                {busy ? "পেমেন্ট প্রস্তুত হচ্ছে…" : "PinPay-তে পেমেন্ট করুন"}
+                {busy ? "পেমেন্ট প্রস্তুত হচ্ছে…" : "পেমেন্ট করুন"}
               </button>
             </>}
     </>}

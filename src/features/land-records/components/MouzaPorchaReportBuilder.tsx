@@ -688,9 +688,9 @@ export default function MouzaPorchaReportBuilder() {
 
           <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--secondary)] px-4 py-3 text-xs text-[var(--muted-foreground)]">
             <ShieldCheck size={16} className="text-[var(--primary)]" />
-            <span>Source wording ও NFC normalization সংরক্ষিত</span>
+            <span>উৎসের মূল লেখা ও বানান অপরিবর্তিত রাখা হয়</span>
             <span className="text-[var(--muted-foreground)]">•</span>
-            <span>অসম্পূর্ণ upstream record অনুমান করা হবে না</span>
+            <span>সরকারি উৎসে অসম্পূর্ণ তথ্য নিজে থেকে পূরণ করা হয় না</span>
           </div>
 
           {displayedError ? (
