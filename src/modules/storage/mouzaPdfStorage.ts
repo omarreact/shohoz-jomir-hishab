@@ -1,7 +1,10 @@
-import { Readable } from "node:stream";
-import { getStorage } from "firebase-admin/storage";
-
-import "@/src/modules/database/firebaseAdmin";
+/**
+ * firebase-admin (and its Firestore/gRPC dependencies) must NOT be imported at
+ * module scope: on Cloudflare Workers that import throws
+ * "EvalError: Code generation from strings disallowed", which crashed every route
+ * importing this file (/api/mouza-map/download and /retrieve answered
+ * Cloudflare error 1101). The Firebase SDK is loaded only on the firebase path.
+ */
 
 export type MouzaPdfStorageProvider = "cloudflare" | "firebase" | "vercel";
 
@@ -106,7 +109,9 @@ async function cloudflareBucket(): Promise<R2BucketLike> {
   return env.LANDBD_FILES;
 }
 
-function firebaseBucket() {
+async function firebaseBucket() {
+  await import("@/src/modules/database/firebaseAdmin");
+  const { getStorage } = await import("firebase-admin/storage");
   const name = firebaseStorageBucketName();
   const storage = getStorage();
   return name ? storage.bucket(name) : storage.bucket();
@@ -139,7 +144,7 @@ export async function getMouzaPdfMetadata(
     }
   }
 
-  const file = firebaseBucket().file(pathname);
+  const file = (await firebaseBucket()).file(pathname);
   const [exists] = await file.exists();
   if (!exists) return null;
 
@@ -187,7 +192,7 @@ export async function putMouzaPdf(
     return;
   }
 
-  await firebaseBucket().file(pathname).save(body, {
+  await (await firebaseBucket()).file(pathname).save(body, {
     resumable: body.length >= 5 * 1024 * 1024,
     metadata: {
       contentType: "application/pdf",
@@ -229,13 +234,14 @@ export async function getMouzaPdf(
     };
   }
 
-  const file = firebaseBucket().file(pathname);
+  const file = (await firebaseBucket()).file(pathname);
   const [exists] = await file.exists();
   if (!exists) return null;
 
   const [metadata] = await file.getMetadata();
   const parsedSize = Number(metadata.size);
   const nodeStream = file.createReadStream();
+  const { Readable } = await import("node:stream");
 
   return {
     pathname,

@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { translateUiText } from "@/src/shared/i18n/bangla";
+import { runAfterHydration } from "@/src/shared/lib/afterHydration";
 
 const TRANSLATABLE_ATTRIBUTES = ["placeholder", "title", "aria-label", "aria-valuetext"] as const;
 const SKIP_SELECTOR = [
@@ -71,34 +72,43 @@ function localizeTree(root: Node): void {
 export default function BanglaUiEnforcer() {
   useEffect(() => {
     const body = document.body;
-    localizeTree(body);
+    let observer: MutationObserver | null = null;
 
-    const observer = new MutationObserver((mutations) => {
-      for (const mutation of mutations) {
-        if (mutation.type === "characterData") {
-          localizeTree(mutation.target);
-          continue;
+    // Editing server-rendered text before every Suspense boundary has hydrated
+    // makes React throw hydration error #418, so start only after load + idle.
+    const cancel = runAfterHydration(window as unknown as Parameters<typeof runAfterHydration>[0], () => {
+      localizeTree(body);
+
+      observer = new MutationObserver((mutations) => {
+        for (const mutation of mutations) {
+          if (mutation.type === "characterData") {
+            localizeTree(mutation.target);
+            continue;
+          }
+
+          if (mutation.type === "attributes") {
+            const target = mutation.target;
+            if (target instanceof Element) localizeAttributes(target);
+            continue;
+          }
+
+          mutation.addedNodes.forEach(localizeTree);
         }
+      });
 
-        if (mutation.type === "attributes") {
-          const target = mutation.target;
-          if (target instanceof Element) localizeAttributes(target);
-          continue;
-        }
-
-        mutation.addedNodes.forEach(localizeTree);
-      }
+      observer.observe(body, {
+        subtree: true,
+        childList: true,
+        characterData: true,
+        attributes: true,
+        attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
+      });
     });
 
-    observer.observe(body, {
-      subtree: true,
-      childList: true,
-      characterData: true,
-      attributes: true,
-      attributeFilter: [...TRANSLATABLE_ATTRIBUTES],
-    });
-
-    return () => observer.disconnect();
+    return () => {
+      cancel();
+      observer?.disconnect();
+    };
   }, []);
 
   return null;
