@@ -12,6 +12,8 @@ export const FEATURE_ROUTES = {
   home: "/",
   records: "/khatiyan",
   dlrmsKhatian: "/dlrms-khatian",
+  /** DLRMS khatian × RAJUK plot geometry joined profile. */
+  plotProfile: "/plot-profile",
   surveyKhatian: "/survey-khatian",
   mouzaKhatianBook: "/mouza-khatian-book",
   mouzaDagBook: "/mouza-dag-report",
@@ -20,6 +22,7 @@ export const FEATURE_ROUTES = {
   /** Primary interactive RAJUK GIS map */
   landMap: "/geospatial-map",
   mouzaDownload: "/mouza-map",
+  orthophoto: "/orthophoto",
   /** Staff QA workspace — visible as requested; route policy still enforces access. */
   mapQa: "/rajuk-test",
   documents: "/porcha",
@@ -39,6 +42,7 @@ export const FEATURE_LABELS: Record<FeatureRouteKey, { en: string; bn: string }>
   home: { en: "Home", bn: "হোম" },
   records: { en: "Land records", bn: "খতিয়ান" },
   dlrmsKhatian: { en: "DLRMS khatian", bn: "ডিএলআরএমএস খতিয়ান" },
+  plotProfile: { en: "Plot profile", bn: "জমির প্রোফাইল" },
   surveyKhatian: { en: "Survey khatian", bn: "সার্ভে খতিয়ান" },
   mouzaKhatianBook: { en: "Mouza khatian book", bn: "মৌজা খতিয়ান বই" },
   mouzaDagBook: { en: "Mouza dag book", bn: "মৌজা দাগ বই" },
@@ -46,6 +50,7 @@ export const FEATURE_LABELS: Record<FeatureRouteKey, { en: string; bn: string }>
   inheritance: { en: "Inheritance", bn: "ফারায়েজ" },
   landMap: { en: "RAJUK GIS map", bn: "রাজউক ম্যাপ" },
   mouzaDownload: { en: "Download mouza map", bn: "মৌজা ম্যাপ" },
+  orthophoto: { en: "Orthophoto PNG export", bn: "অর্থোফটো PNG" },
   mapQa: { en: "Plot area", bn: "প্লট এরিয়া" },
   documents: { en: "Porcha", bn: "পর্চা" },
   blog: { en: "Blog", bn: "ব্লগ" },
@@ -62,6 +67,7 @@ export const FEATURE_LABELS: Record<FeatureRouteKey, { en: string; bn: string }>
 export const PRIMARY_NAV_KEYS: FeatureRouteKey[] = [
   "records",
   "dlrmsKhatian",
+  "plotProfile",
   "surveyKhatian",
   "landMeasurement",
   "inheritance",
@@ -81,6 +87,7 @@ export const PRIMARY_NAV_KEYS: FeatureRouteKey[] = [
 export const FOOTER_QUICK_LINKS: FeatureRouteKey[] = [
   "records",
   "dlrmsKhatian",
+  "plotProfile",
   "surveyKhatian",
   "landMeasurement",
   "inheritance",
@@ -104,6 +111,7 @@ export const PUBLIC_SITEMAP_KEYS: FeatureRouteKey[] = [
   "home",
   "records",
   "dlrmsKhatian",
+  "plotProfile",
   "mouzaKhatianBook",
   "mouzaDagBook",
   "landMeasurement",

@@ -11,6 +11,7 @@ import {
   History,
   LayoutDashboard,
   LogOut,
+  Menu,
   MapPin,
   PenTool,
   QrCode,
@@ -54,9 +55,16 @@ const ALL_NAV_ITEMS: NavItem[] = [
   { name: "সেটিংস", path: "/admin/settings", icon: Settings, roles: [...getAdminNavigationRoles("/admin/settings")] },
 ];
 
+const NAV_GROUPS = [
+  { title: "ওয়ার্কস্পেস", paths: ["/admin", "/admin/users", "/admin/operations"] },
+  { title: "কন্টেন্ট ও প্রকাশনা", paths: ["/admin/blog", "/admin/custom-pages", "/admin/cms"] },
+  { title: "জিআইএস ও যাচাই", paths: ["/admin/data-monitor", "/admin/map-visits", "/admin/qr-verification", "/admin/nid-verification", "/admin/test-api"] },
+  { title: "বাণিজ্য", paths: ["/admin/orders", "/admin/services", "/admin/settings/payment"] },
+  { title: "সিস্টেম ও নিরাপত্তা", paths: ["/admin/page-access", "/admin/audit-log", "/admin/security", "/admin/settings"] },
+] as const;
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const [showAllModules, setShowAllModules] = useState(false);
-  const [searchVisible, setSearchVisible] = useState(false);
   const [adminQuery, setAdminQuery] = useState("");
   const pathname = usePathname();
   const router = useRouter();
@@ -83,10 +91,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const isCurrent = (path: string) =>
     pathname === path || (path !== "/admin" && pathname.startsWith(path + "/"));
 
-  const currentTitle =
-    [...navItems]
-      .sort((a, b) => b.path.length - a.path.length)
-      .find((item) => isCurrent(item.path))?.name ?? "ড্যাশবোর্ড";
+  const activeItem = [...navItems].sort((a, b) => b.path.length - a.path.length).find((item) => isCurrent(item.path));
+  const currentTitle = activeItem?.name ?? "ড্যাশবোর্ড";
 
   const query = adminQuery.trim().toLowerCase();
   const visibleItems = navItems.filter((item) =>
@@ -95,7 +101,6 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   function closeInlineNavigation() {
     setShowAllModules(false);
-    setSearchVisible(false);
     setAdminQuery("");
   }
 
@@ -113,180 +118,73 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   return (
-    <div className="flex min-h-[100dvh] min-w-0 flex-col bg-[var(--background)] text-[var(--foreground)]">
-      <header className="sticky top-0 z-30 flex min-h-16 items-center justify-between gap-3 border-b border-[var(--border-color)] bg-[var(--card-bg)] px-3 shadow-sm sm:px-6">
+    <div className="landbd-admin-shell flex min-h-[100dvh] min-w-0 flex-col bg-[#f3f6f4] text-[var(--foreground)]">
+      <a href="#admin-content" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded-lg focus:bg-white focus:p-3">মূল কন্টেন্টে যান</a>
+      <header className="sticky top-0 z-30 flex h-16 min-w-0 items-center justify-between gap-2 border-b border-[var(--border-color)] bg-white px-3 sm:px-5">
         <div className="flex min-w-0 items-center gap-3">
-          <Link
-            href="/admin"
-            onClick={closeInlineNavigation}
-            aria-label="LandBD Admin ড্যাশবোর্ড"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-gold)] text-[var(--primary-foreground)] no-underline"
-          >
-            <ShieldCheck size={21} />
+          <button type="button" onClick={() => setShowAllModules(open => !open)}
+            aria-label={showAllModules ? "মডিউল বন্ধ করুন" : "মডিউল খুলুন"}
+            aria-controls="admin-module-grid" aria-expanded={showAllModules}
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--border-color)] hover:bg-[var(--muted)] lg:hidden">
+            {showAllModules ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <Link href="/admin" onClick={closeInlineNavigation} aria-label="LandBD Admin ড্যাশবোর্ড"
+            className="flex min-w-0 items-center gap-2 no-underline lg:w-[15rem]">
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--primary)] text-white"><ShieldCheck size={22}/></span>
+            <span className="hidden min-w-0 sm:block">
+              <span className="block text-lg font-black leading-tight text-[var(--foreground)]">LandBD</span>
+              <span className="block text-xs font-semibold leading-tight text-[var(--muted-foreground)]">অ্যাডমিন কনসোল</span>
+            </span>
           </Link>
-          <div className="min-w-0">
-            <p className="text-[10px] font-extrabold uppercase tracking-[0.12em] text-[var(--brand-gold-text)]">
-              LandBD Admin
-            </p>
-            <p className="truncate text-base font-extrabold sm:text-lg">
-              {currentTitle}
-            </p>
+          <div className="flex min-w-0 items-center gap-2 border-l border-[var(--border-color)] pl-3">
+            <span className="hidden text-sm text-[var(--muted-foreground)] xl:inline">ওয়ার্কস্পেস</span>
+            <ChevronRight size={16} className="hidden shrink-0 text-slate-400 xl:block"/>
+            <span className="truncate text-sm font-bold sm:text-base">{currentTitle}</span>
           </div>
         </div>
-
-        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
-          <button
-            type="button"
-            onClick={() => {
-              setSearchVisible((open) => !open);
-              setAdminQuery("");
-            }}
-            aria-label={searchVisible ? "মডিউল সার্চ বন্ধ করুন" : "অ্যাডমিন মডিউল খুঁজুন"}
-            aria-controls="admin-inline-search"
-            aria-expanded={searchVisible}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[var(--border-color)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]"
-          >
-            {searchVisible ? <X size={18} /> : <Search size={18} />}
-          </button>
-          <Link
-            href="/"
-            className="hidden min-h-10 items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 text-xs font-bold text-[var(--muted-foreground)] no-underline hover:bg-[var(--muted)] sm:inline-flex"
-          >
-            <Globe size={17} /> লাইভ সাইট
-          </Link>
-          <span
-            className="hidden max-w-40 truncate text-xs font-semibold text-[var(--muted-foreground)] md:inline"
-            title={userName}
-          >
-            {userName}
-          </span>
-          <span
-            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-[var(--brand-gold)] text-sm font-extrabold text-[var(--primary-foreground)]"
-            aria-label={userName}
-          >
-            {userName.charAt(0).toUpperCase()}
-          </span>
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={handleLogout}
-            className="h-10 min-w-10 px-2 text-red-600 hover:bg-red-50 hover:text-red-700"
-            aria-label="লগআউট"
-            title="লগআউট"
-          >
-            <LogOut size={18} />
-            <span className="hidden xl:inline">লগআউট</span>
-          </Button>
+        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+          <Link href="/" aria-label="লাইভ সাইট" title="লাইভ সাইট" className="inline-flex h-10 items-center gap-2 rounded-lg border border-[var(--border-color)] px-2.5 text-sm font-semibold text-[var(--foreground)] no-underline hover:bg-[var(--muted)]"><Globe size={17}/><span className="hidden md:inline">লাইভ সাইট</span></Link>
+          <div className="flex min-w-0 items-center gap-2 border-l border-[var(--border-color)] pl-2 sm:pl-3">
+            <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-[var(--brand-green-soft)] font-bold text-[var(--primary)]" aria-hidden="true">{userName.charAt(0).toUpperCase() || "A"}</span>
+            <div className="hidden max-w-36 min-w-0 md:block"><p className="truncate text-sm font-bold" title={userName}>{userName}</p><p className="truncate text-xs text-[var(--muted-foreground)]">{userRole}</p></div>
+          </div>
+          <Button type="button" variant="ghost" onClick={handleLogout} className="h-10 min-w-10 px-2 text-red-600 hover:bg-red-50 hover:text-red-700" aria-label="লগআউট" title="লগআউট"><LogOut size={18}/><span className="hidden xl:inline">লগআউট</span></Button>
         </div>
       </header>
 
-      <section
-        className="min-w-0 border-b border-[var(--border-color)] bg-[var(--card-bg)] px-3 py-3 sm:px-6"
-        aria-label="অ্যাডমিন পেজ নেভিগেশন"
-      >
-        <div className="flex min-w-0 items-center gap-2">
-          <nav
-            aria-label="অ্যাডমিন ট্যাব"
-            className="flex min-w-0 flex-1 snap-x snap-mandatory items-center gap-2 overflow-x-auto overscroll-x-contain pb-1 [scrollbar-width:thin]"
-          >
-            {visibleItems.map((item) => {
-              const Icon = item.icon;
-              const selected = isCurrent(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  onClick={closeInlineNavigation}
-                  aria-current={selected ? "page" : undefined}
-                  className={[
-                    "inline-flex min-h-11 shrink-0 snap-start items-center gap-2 whitespace-nowrap rounded-xl border px-3 py-2 text-xs font-bold no-underline transition-colors sm:text-sm",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]",
-                    selected
-                      ? "border-[var(--brand-gold)] bg-[var(--brand-gold-soft)] text-[var(--foreground)]"
-                      : "border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-                  ].join(" ")}
-                >
-                  <Icon size={17} className="shrink-0" />
-                  {item.name}
-                </Link>
-              );
-            })}
-            {!visibleItems.length && (
-              <span className="py-3 text-sm text-[var(--muted-foreground)]">
-                কোনো মডিউল পাওয়া যায়নি
-              </span>
-            )}
-          </nav>
-          <button
-            type="button"
-            onClick={() => setShowAllModules((open) => !open)}
-            aria-expanded={showAllModules}
-            aria-controls="admin-module-grid"
-            className={[
-              "inline-flex min-h-11 shrink-0 items-center gap-1 rounded-xl border px-3 text-xs font-extrabold sm:text-sm",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]",
-              showAllModules
-                ? "border-[var(--brand-gold)] bg-[var(--brand-gold-soft)]"
-                : "border-[var(--border-color)] hover:bg-[var(--muted)]",
-            ].join(" ")}
-          >
-            {showAllModules ? <X size={17} /> : <LayoutDashboard size={17} />}
-            <span>{showAllModules ? "বন্ধ" : "সব মডিউল"}</span>
-          </button>
-        </div>
-
-        {searchVisible && (
-          <div id="admin-inline-search" className="mt-3 flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[var(--background)] px-3">
-            <Search size={18} className="shrink-0 text-[var(--muted-foreground)]" />
-            <label htmlFor="admin-module-query" className="sr-only">অ্যাডমিন মডিউল খুঁজুন</label>
-            <input
-              id="admin-module-query"
-              type="search"
-              autoComplete="off"
-              value={adminQuery}
-              onChange={(event) => setAdminQuery(event.target.value)}
-              placeholder="ইউজার, ব্লগ, সেটিংস বা অন্য মডিউল খুঁজুন"
-              className="h-12 min-w-0 w-full bg-transparent text-sm text-[var(--foreground)] outline-none placeholder:text-[var(--muted-foreground)]"
-            />
+      <div className="grid min-w-0 flex-1 grid-cols-1 items-start lg:grid-cols-[16rem_minmax(0,1fr)]">
+        <aside id="admin-module-grid" className={`${showAllModules ? "block" : "hidden"} min-w-0 border-b border-[var(--border-color)] bg-white lg:sticky lg:top-16 lg:block lg:h-[calc(100dvh-4rem)] lg:overflow-y-auto lg:border-r lg:border-b-0`} aria-label="অ্যাডমিন সাইডবার">
+          <div className="space-y-5 p-3 sm:p-4">
+            <div className="flex items-center gap-2 rounded-xl border border-[var(--border-color)] bg-[#f5f8f6] px-3 focus-within:ring-2 focus-within:ring-[var(--primary)]/30">
+              <Search size={17} className="shrink-0 text-[var(--muted-foreground)]"/>
+              <label htmlFor="admin-module-query" className="sr-only">অ্যাডমিন মডিউল খুঁজুন</label>
+              <input id="admin-module-query" type="search" autoComplete="off" value={adminQuery} onChange={event=>setAdminQuery(event.target.value)} placeholder="মডিউল খুঁজুন…" className="h-11 min-w-0 w-full bg-transparent text-sm outline-none placeholder:text-[var(--muted-foreground)]"/>
+            </div>
+            <nav aria-label="অ্যাডমিন মডিউল" className="space-y-5">
+              {NAV_GROUPS.map(group => {
+                const items = group.paths.flatMap(path => visibleItems.filter(item => item.path === path));
+                if (!items.length) return null;
+                return <section key={group.title} className="space-y-1">
+                  <h2 className="px-3 pb-1 text-xs font-bold text-[var(--muted-foreground)]">{group.title}</h2>
+                  {items.map(item => {
+                    const Icon = item.icon;
+                    const selected = activeItem?.path === item.path;
+                    return <Link key={item.path} href={item.path} onClick={closeInlineNavigation} aria-current={selected ? "page" : undefined}
+                      className={`flex min-h-11 min-w-0 items-center gap-3 rounded-lg border px-3 py-2 text-sm font-semibold no-underline transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--primary)] ${selected ? "border-[var(--brand-green-soft)] bg-[var(--brand-green-soft)] text-[var(--primary)]" : "border-transparent text-[var(--brand-ink-soft)] hover:bg-[var(--brand-green-faint)] hover:text-[var(--primary)]"}`}>
+                      <Icon size={18} className="shrink-0"/><span className="min-w-0 flex-1 break-words">{item.name}</span>{selected && <ChevronRight size={15} className="shrink-0"/>}
+                    </Link>;
+                  })}
+                </section>;
+              })}
+              {!visibleItems.length && <p role="status" className="px-3 text-sm text-[var(--muted-foreground)]">কোনো মডিউল পাওয়া যায়নি</p>}
+            </nav>
           </div>
-        )}
-
-        {showAllModules && (
-          <nav
-            id="admin-module-grid"
-            aria-label="সব অ্যাডমিন মডিউল"
-            className="mt-3 grid grid-cols-2 gap-2 border-t border-[var(--border-color)] pt-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6"
-          >
-            {visibleItems.map((item) => {
-              const Icon = item.icon;
-              const selected = isCurrent(item.path);
-              return (
-                <Link
-                  key={item.path}
-                  href={item.path}
-                  onClick={closeInlineNavigation}
-                  aria-current={selected ? "page" : undefined}
-                  className={[
-                    "flex min-h-14 min-w-0 items-center gap-2 rounded-xl border p-3 text-xs font-bold no-underline sm:text-sm",
-                    "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--brand-gold)]",
-                    selected
-                      ? "border-[var(--brand-gold)] bg-[var(--brand-gold-soft)] text-[var(--foreground)]"
-                      : "border-[var(--border-color)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]",
-                  ].join(" ")}
-                >
-                  <Icon size={18} className="shrink-0" />
-                  <span className="min-w-0 break-words">{item.name}</span>
-                  {selected && <ChevronRight size={15} className="ml-auto shrink-0" />}
-                </Link>
-              );
-            })}
-          </nav>
-        )}
-      </section>
-
-      <main id="admin-content" className="min-w-0 w-full flex-1 bg-[var(--background)] p-3 sm:p-6">
-        {children}
-      </main>
+          <div className="border-t border-[var(--border-color)] p-4 text-xs text-[var(--muted-foreground)]">LandBD · ভূমি ব্যবস্থাপনা</div>
+        </aside>
+        <main id="admin-content" className="min-w-0 w-full max-w-[100rem] justify-self-center p-3 sm:p-6 xl:p-8">
+          {children}
+        </main>
+      </div>
     </div>
   );
 }

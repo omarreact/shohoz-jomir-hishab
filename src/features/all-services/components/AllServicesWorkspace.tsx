@@ -1,202 +1,144 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import {
-  ArrowLeft,
-  BookOpen,
-  Calculator,
-  CheckCircle2,
-  ExternalLink,
-  FileSearch,
-  FileText,
-  LayoutGrid,
-  MapPinned,
-  Scale,
-  type LucideIcon,
-} from "lucide-react";
-import { LAND_SERVICES, type LandService } from "@/src/shared/config/service-catalog";
+import { useMemo, useState } from "react";
+import { ArrowRight, BookOpen, Calculator, ChevronRight, Download, FileSearch, FileText, LandPlot, LayoutGrid, MapPinned, Ruler, Scale, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { LAND_SERVICES } from "@/src/shared/config/service-catalog";
+import { useAuth } from "@/src/modules/auth/hooks/useAuth";
+import { isStaffRole } from "@/src/modules/auth/roles";
 
 const SERVICE_ICONS: Record<string, LucideIcon> = {
   "share-calculator": Calculator,
-  "land-measurement": Calculator,
+  "land-measurement": Ruler,
   faraez: Scale,
   "dlrms-khatian": FileSearch,
-  "survey-khatian": FileSearch,
+  "plot-profile": LandPlot,
   "mouza-khatian-book": BookOpen,
   porcha: FileText,
   "geospatial-map": MapPinned,
-  "mouza-map": MapPinned,
+  "mouza-map": Download,
   "rajuk-plot": MapPinned,
 };
+const CATEGORY_ORDER = ["খতিয়ান", "হিসাব", "মানচিত্র"] as const;
+const CATEGORY_COPY: Record<(typeof CATEGORY_ORDER)[number], string> = {
+  "খতিয়ান": "খতিয়ান ও রেকর্ড",
+  "হিসাব": "জমির হিসাব",
+  "মানচিত্র": "মানচিত্র",
+};
+/** Two jobs most visitors arrive for, shown first as large, plain-language tiles. */
+const HERO_TASKS = [
+  { id: "dlrms-khatian", title: "খতিয়ান খুঁজুন", copy: "মৌজা বেছে সরকারি খতিয়ান দেখুন", icon: FileSearch, light: false },
+  { id: "land-measurement", title: "জমি মাপুন", copy: "শতাংশ, কাঠা, বিঘায় ফল", icon: Ruler, light: true },
+  { id: "plot-profile", title: "জমির প্রোফাইল", copy: "দাগ দিয়ে খতিয়ান + রাজউক ম্যাপের প্লট একসাথে", icon: LandPlot, light: true, wide: true },
+] as const;
 
-const CATEGORY_ORDER = ["হিসাব", "খতিয়ান", "মানচিত্র"] as const;
-
-function ServiceNavigationButton({
-  service,
-  active,
-  onSelect,
-}: {
-  service: LandService;
-  active: boolean;
-  onSelect: () => void;
-}) {
-  const Icon = SERVICE_ICONS[service.id] ?? LayoutGrid;
-  return (
-    <button
-      type="button"
-      role="tab"
-      id={`service-tab-${service.id}`}
-      aria-selected={active}
-      aria-controls={`service-panel-${service.id}`}
-      tabIndex={active ? 0 : -1}
-      onClick={onSelect}
-      className={`flex min-h-14 w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors ${
-        active
-          ? "bg-[var(--brand-gold)] text-[var(--primary-foreground)] shadow-sm"
-          : "text-[var(--foreground)] hover:bg-[var(--secondary)]"
-      }`}
-    >
-      <span className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${active ? "bg-white/16" : "bg-[var(--brand-green-faint)] text-[var(--primary)]"}`}>
-        <Icon size={20} aria-hidden="true" />
-      </span>
-      <span className="min-w-0 flex-1 text-base font-bold leading-6">{service.label}</span>
-      <ArrowLeft size={17} className={active ? "opacity-100" : "opacity-35"} aria-hidden="true" />
-    </button>
-  );
-}
-
-/** Accessible service switcher: only the selected service panel is mounted. */
+/** Mobile service launcher: direct links, no redundant detail screen. */
 export default function AllServicesWorkspace() {
-  const [activeId, setActiveId] = useState(LAND_SERVICES[0].id);
-  const activeService = useMemo(
-    () => LAND_SERVICES.find((service) => service.id === activeId) ?? LAND_SERVICES[0],
-    [activeId],
-  );
-  const ActiveIcon = SERVICE_ICONS[activeService.id] ?? LayoutGrid;
-
-  useEffect(() => {
-    const updateFromHash = () => {
-      const requested = window.location.hash.replace(/^#/, "");
-      if (LAND_SERVICES.some((service) => service.id === requested)) setActiveId(requested);
-    };
-    const timer = window.setTimeout(updateFromHash, 0);
-    window.addEventListener("hashchange", updateFromHash);
-    return () => {
-      window.clearTimeout(timer);
-      window.removeEventListener("hashchange", updateFromHash);
-    };
-  }, []);
-
-  const selectService = (id: string) => {
-    setActiveId(id);
-    window.history.replaceState(null, "", `#${id}`);
-    if (window.matchMedia("(max-width: 1023px)").matches) {
-      requestAnimationFrame(() => document.getElementById("active-service-panel")?.scrollIntoView({ behavior: "smooth", block: "start" }));
-    }
-  };
+  const { user, isLoggedIn } = useAuth();
+  const isStaff = isLoggedIn && isStaffRole(user?.role);
+  const [query, setQuery] = useState("");
+  const services = useMemo(() => {
+    const q = query.trim().toLocaleLowerCase("bn-BD");
+    return LAND_SERVICES
+      .filter((service) => service.id !== "survey-khatian" && (isStaff || service.id !== "rajuk-plot"))
+      .filter((item) => !q || [item.label, item.englishLabel, item.summary, item.category]
+        .join(" ").toLocaleLowerCase("bn-BD").includes(q));
+  }, [query, isStaff]);
 
   return (
-    <section className="min-h-[calc(100dvh-6rem)] bg-[linear-gradient(180deg,var(--brand-green-faint)_0,transparent_24rem)] px-4 py-8 sm:px-6 lg:py-12">
-      <div className="mx-auto max-w-[1440px]">
-        <header className="mb-8 max-w-3xl">
-          <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] px-4 py-2 text-sm font-bold text-[var(--primary)] shadow-sm">
-            <LayoutGrid size={18} aria-hidden="true" /> LandBD সেবা কেন্দ্র
-          </div>
-          <h1 className="text-3xl font-black tracking-tight text-[var(--foreground)] sm:text-4xl lg:text-5xl">সকল ভূমি সেবা, এক জায়গায়</h1>
-          <p className="mt-4 text-base leading-8 text-[var(--muted-foreground)] sm:text-lg">
-            বাম পাশের তালিকা থেকে একটি সেবা নির্বাচন করুন। নির্বাচিত সেবার তথ্য ডান পাশে দেখাবে এবং সেখান থেকে মূল সেবা পেজে যেতে পারবেন।
+    <section className="min-h-[calc(100dvh-5rem)] bg-[var(--canvas)] px-4 pb-12 pt-6 print:hidden sm:px-6" aria-labelledby="landbd-mobile-services-title">
+      <div className="mx-auto max-w-3xl">
+        <header className="mb-5">
+          <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-[var(--paddy-gold-soft)] px-3 py-1.5 text-[15px] font-bold text-[#7A4E0E]">
+            <LayoutGrid size={16} aria-hidden="true" /> ল্যান্ডবিডি সেবা কেন্দ্র
           </p>
+          <h1 id="landbd-mobile-services-title" className="text-[clamp(1.75rem,7vw,2.4rem)] font-bold leading-[1.3] text-[var(--foreground)]">
+            আপনার জমির কাজ, সহজে
+          </h1>
+          <p className="mt-1 text-[17px] leading-7 text-[var(--muted-foreground)]">কী করতে চান, বেছে নিন — সরাসরি কাজের পেজ খুলবে।</p>
         </header>
 
-        <div className="mb-5 lg:hidden">
-          <label htmlFor="mobile-service-selector" className="mb-2 block text-base font-bold">সেবা নির্বাচন করুন</label>
-          <select
-            id="mobile-service-selector"
-            value={activeId}
-            onChange={(event) => selectService(event.target.value)}
-            className="min-h-14 w-full rounded-xl border border-[var(--border-color)] bg-[var(--card-bg)] px-4 text-base font-bold text-[var(--foreground)] shadow-sm outline-none focus:border-[var(--primary)] focus:ring-2 focus:ring-[color-mix(in_srgb,var(--primary)_18%,transparent)]"
-          >
-            {CATEGORY_ORDER.map((category) => (
-              <optgroup label={category} key={category}>
-                {LAND_SERVICES.filter((service) => service.category === category).map((service) => (
-                  <option key={service.id} value={service.id}>{service.label}</option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+        <div className="relative mb-6">
+          <Search className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--primary)]" size={22} aria-hidden="true" />
+          <label htmlFor="landbd-mobile-service-search" className="sr-only">সেবা খুঁজুন</label>
+          <input
+            id="landbd-mobile-service-search"
+            type="search"
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="যেমন: খতিয়ান, মাপ, ফরায়েজ"
+            className="min-h-14 w-full rounded-2xl border-2 border-[var(--border-color)] bg-[var(--card-bg)] pl-12 pr-4 text-[18px] text-[var(--foreground)] shadow-sm outline-none placeholder:text-[var(--muted-foreground)] focus-visible:border-[var(--primary)]"
+          />
         </div>
 
-        <div className="grid items-start gap-6 lg:grid-cols-[22rem_minmax(0,1fr)]">
-          <aside className="sticky top-28 hidden max-h-[calc(100dvh-8rem)] overflow-y-auto rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] p-3 shadow-[var(--shadow-md)] lg:block" aria-label="সেবার তালিকা">
-            <div className="mb-3 border-b border-[var(--border-color)] px-3 pb-3 pt-2">
-              <p className="text-lg font-black">সেবাসমূহ</p>
-              <p className="mt-1 text-sm font-semibold text-[var(--muted-foreground)]">মোট {LAND_SERVICES.length}টি সেবা</p>
-            </div>
-            <div role="tablist" aria-orientation="vertical" className="space-y-4">
-              {CATEGORY_ORDER.map((category) => (
-                <section key={category} aria-label={category}>
-                  <h2 className="px-3 pb-1 text-sm font-bold text-[var(--muted-foreground)]">{category}</h2>
-                  <div className="space-y-1">
-                    {LAND_SERVICES.filter((service) => service.category === category).map((service) => (
-                      <ServiceNavigationButton key={service.id} service={service} active={service.id === activeId} onSelect={() => selectService(service.id)} />
-                    ))}
-                  </div>
-                </section>
-              ))}
-            </div>
-          </aside>
-
-          <section
-            id="active-service-panel"
-            className="scroll-mt-28"
-            aria-live="polite"
-          >
-            <article
-              key={activeService.id}
-              id={`service-panel-${activeService.id}`}
-              role="tabpanel"
-              aria-labelledby={`service-tab-${activeService.id}`}
-              className="animate-in fade-in slide-in-from-bottom-2 overflow-hidden rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] shadow-[var(--shadow-lg)] duration-300"
-            >
-              <div className="relative overflow-hidden border-b border-[var(--border-color)] bg-[var(--brand-green-faint)] p-6 sm:p-8 lg:p-10">
-                <div className="pointer-events-none absolute -right-16 -top-20 h-64 w-64 rounded-full bg-[var(--primary)] opacity-[.06]" />
-                <div className="relative flex flex-col gap-5 sm:flex-row sm:items-start">
-                  <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl bg-[var(--primary)] text-white shadow-sm">
-                    <ActiveIcon size={30} aria-hidden="true" />
+        {!query.trim() ? (
+          <div className="mb-7 grid grid-cols-2 gap-3" aria-label="প্রধান কাজ">
+            {HERO_TASKS.map((task) => {
+              const service = services.find((item) => item.id === task.id);
+              if (!service) return null;
+              const Icon = task.icon;
+              return (
+                <Link key={task.id} href={service.href} className={`${task.light ? "landbd-mobile-hero-task is-light" : "landbd-mobile-hero-task"}${"wide" in task && task.wide ? " is-wide" : ""}`}>
+                  <Icon size={28} aria-hidden="true" />
+                  <span>
+                    <strong className="block text-[19px] leading-snug">{task.title}</strong>
+                    <span className="mt-0.5 block text-[14px] leading-5 opacity-90">{task.copy}</span>
                   </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-[var(--brand-gold-text)]">{activeService.category} সেবা</p>
-                    <h2 className="mt-1 text-2xl font-black sm:text-3xl lg:text-4xl">{activeService.label}</h2>
-                    <p lang="en" className="mt-1 text-base font-semibold text-[var(--muted-foreground)]">{activeService.englishLabel}</p>
-                    <p className="mt-4 max-w-3xl text-lg font-semibold leading-8 text-[var(--foreground)]">{activeService.summary}</p>
-                  </div>
-                </div>
+                </Link>
+              );
+            })}
+          </div>
+        ) : null}
+
+        {CATEGORY_ORDER.map((category) => {
+          const items = services.filter((item) => item.category === category);
+          if (!items.length) return null;
+          return (
+            <section key={category} className="mb-7" aria-label={category}>
+              <div className="mb-3 flex items-baseline justify-between gap-2">
+                <h2 className="text-[21px] font-bold text-[var(--foreground)]">{CATEGORY_COPY[category]}</h2>
+                <span className="text-[15px] text-[var(--muted-foreground)]">{items.length}টি সেবা</span>
               </div>
+              <ul className="grid gap-2.5">
+                {items.map((service) => {
+                  const Icon = SERVICE_ICONS[service.id] ?? LayoutGrid;
+                  return (
+                    <li key={service.id}>
+                      <Link
+                        href={service.href}
+                        aria-label={service.label}
+                        className="landbd-mobile-task group focus-visible:outline-none"
+                      >
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[var(--brand-green-faint)] text-[var(--primary)]">
+                          <Icon size={23} aria-hidden="true" />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <strong className="block text-[18px] font-bold leading-7">{service.label}</strong>
+                          <span className="line-clamp-2 block text-[15px] leading-6 text-[var(--muted-foreground)]">{service.summary}</span>
+                        </span>
+                        <ChevronRight size={22} className="shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          );
+        })}
 
-              <div className="p-6 sm:p-8 lg:p-10">
-                <h3 className="text-xl font-black">এই সেবা সম্পর্কে</h3>
-                <p className="mt-3 max-w-3xl text-base leading-8 text-[var(--muted-foreground)]">{activeService.description}</p>
-
-                <div className="mt-7 grid gap-3 sm:grid-cols-3">
-                  {activeService.highlights.map((highlight) => (
-                    <div key={highlight} className="flex min-h-24 items-start gap-3 rounded-xl border border-[var(--border-color)] bg-[var(--secondary)] p-4">
-                      <CheckCircle2 size={20} className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
-                      <span className="text-base font-bold leading-6">{highlight}</span>
-                    </div>
-                  ))}
-                </div>
-
-                <div className="mt-8 flex flex-col gap-3 border-t border-[var(--border-color)] pt-6 sm:flex-row sm:items-center sm:justify-between">
-                  <p className="text-sm font-semibold text-[var(--muted-foreground)]">মূল সেবা পেজে আপনার কাজ চালিয়ে যান।</p>
-                  <Link href={activeService.href} className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-[var(--brand-gold)] px-6 py-3 text-base font-black text-[var(--primary-foreground)] no-underline shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-                    সেবা খুলুন <ExternalLink size={18} aria-hidden="true" />
-                  </Link>
-                </div>
-              </div>
-            </article>
-          </section>
-        </div>
+        {services.length === 0 ? (
+          <div role="status" className="rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] px-5 py-8 text-center text-[var(--foreground)]">
+            <p className="text-[18px] font-bold">এই নামে কোনো সেবা পাওয়া যায়নি</p>
+            <p className="mt-1 text-[16px] text-[var(--muted-foreground)]">অন্য শব্দ লিখুন, যেমন: খতিয়ান, মাপ, হিস্যা বা ম্যাপ।</p>
+            <button type="button" onClick={() => setQuery("")} className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-[17px] font-bold text-white">
+              সব সেবা দেখুন <ArrowRight size={18} aria-hidden="true" />
+            </button>
+          </div>
+        ) : null}
+        <p className="mt-5 flex items-start gap-2 rounded-2xl bg-[var(--card-bg)] p-4 text-[15px] leading-6 border border-[var(--border-color)] text-[var(--muted-foreground)]">
+          <ShieldCheck size={18} className="mt-0.5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+          ভূমি সংক্রান্ত চূড়ান্ত সিদ্ধান্তের আগে সরকারি মূল রেকর্ড যাচাই করুন।
+        </p>
       </div>
     </section>
   );

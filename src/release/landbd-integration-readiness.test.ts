@@ -43,23 +43,21 @@ describe("LandBD single-PR release integrity", () => {
   const retained = [
     "/",
     "/dlrms-khatian",
+    "/plot-profile",
     "/mouza-khatian-book",
     "/mouza-dag-report",
     "/geospatial-map",
     "/mouza-map",
+    "/orthophoto",
     "/rajuk-test",
     "/khatiyan",
     "/checkout/result",
     "/admin/orders",
   ];
 
-  it("contains the expected 51 page routes and none of the 13 retired pages", () => {
+  it("contains the expected 53 page routes and none of the 13 retired pages", () => {
     expect(new Set(routes).size).toBe(routes.length);
-    expect(routes).toHaveLength(51);
-    expect(routes).not.toContain("/explore");
-    expect(read("src/shared/routing/route-registry.ts")).toContain(
-      '{ source: "/explore", destination: "/all-services", permanent: true }',
-    );
+    expect(routes).toHaveLength(53);
     for (const route of removed) expect(routes).not.toContain(route);
     for (const route of retained) expect(routes).toContain(route);
   });

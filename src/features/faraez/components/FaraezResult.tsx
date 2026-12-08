@@ -35,18 +35,39 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
     .filter((result) => result.fraction > 0)
     .map((result) => ({
       name: result.count > 1 ? `${result.heirType} (${toBn(result.count)} জন)` : result.heirType,
-      value: Number((result.fraction * 100).toFixed(2)),
+      value: result.totalShare * 100,
     }));
   const today = toBn(new Date().toLocaleDateString("en-GB"));
 
   return (
     <div id="resultSection" className="container mx-auto mt-4 animate-in fade-in zoom-in-95 pb-8">
       <Card className="overflow-hidden border-2 border-success/30 shadow-lg">
-        <CardHeader className="no-print bg-success py-4 text-center text-success-foreground">
-          <CardTitle className="m-0 flex items-center justify-center text-xl">
+        <CardHeader className="no-print bg-success !p-3 text-center text-success-foreground sm:!p-4">
+          <CardTitle className="m-0 flex items-center justify-center !text-base !text-white sm:!text-xl">
             <Scale className="mr-2" /> বিস্তারিত বন্টন ফলাফল
           </CardTitle>
         </CardHeader>
+
+        <section className="no-print space-y-2 border-b border-border bg-[var(--canvas)] p-3 md:hidden" data-pdf-exclude="1" aria-label="মোবাইল বণ্টন সারাংশ">
+          <h3 className="text-base font-bold">এক নজরে বণ্টন</h3>
+          {validResults.map((result, index) => (
+            <article key={index} className="min-w-0 rounded-xl border border-border bg-white p-3">
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0"><p className="font-bold">{result.heirType}</p><p className="text-xs text-muted-foreground">{toBn(result.count)} জন · জনপ্রতি অংশ</p></div>
+                <p className="shrink-0 text-right font-bold text-primary">{result.fraction === 0 ? "বঞ্চিত" : `${result.exactFraction ? toBn(result.exactFraction) + " · " : ""}${toBn((result.fraction * 100).toFixed(2))}%`}</p>
+              </div>
+              <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--muted)]" aria-hidden="true"><div className="h-full rounded-full bg-primary" style={{width: `${Math.min(100, Math.max(0, result.totalShare * 100))}%`}} /></div>
+              <p className="mt-1 text-xs text-muted-foreground">সম্মিলিত অংশ: {toBn((result.totalShare * 100).toFixed(2))}%</p>
+              <dl className="mt-2 grid grid-cols-3 gap-2 text-xs">
+                <div className="min-w-0"><dt className="text-muted-foreground">জমি (শতাংশ)</dt><dd className="break-words font-bold">{toBn(result.assets.land.toFixed(3))}</dd></div>
+                <div className="min-w-0"><dt className="text-muted-foreground">স্বর্ণ (ভরি)</dt><dd className="break-words font-bold">{toBn(result.assets.gold.toFixed(3))}</dd></div>
+                <div className="min-w-0"><dt className="text-muted-foreground">অর্থ (টাকা)</dt><dd className="break-words font-bold">{toBn(result.assets.cash.toFixed(2))}</dd></div>
+              </dl>
+              <details className="mt-2 text-sm"><summary className="cursor-pointer font-semibold text-primary">বণ্টনের ব্যাখ্যা</summary><p className="mt-1 leading-relaxed">{result.reasoning}</p></details>
+            </article>
+          ))}
+          <p className="text-xs text-muted-foreground">জনপ্রতি খতিয়ানি অংশ ও মুদ্রণযোগ্য পূর্ণ বিবরণ নিচে রয়েছে।</p>
+        </section>
 
         <CardContent ref={exportRef as React.RefObject<HTMLDivElement>} className="relative isolate overflow-hidden rounded-none bg-white p-4 text-slate-900 md:p-8">
           <div className="relative z-10">
@@ -80,7 +101,7 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
                 <thead className="border-b border-success/30 bg-success/10 text-center text-success">
                   <tr>
                     <th className="px-4 py-4 text-left font-bold">ওয়ারিশ</th>
-                    <th className="py-4 font-bold">অংশ (%)</th>
+                    <th className="py-4 font-bold">অংশ<br /><span className="text-xs font-normal">ভগ্নাংশ / শতাংশ</span></th>
                     <th className="py-4 font-bold text-success">খতিয়ানি অংশ<br /><span className="text-xs font-normal">আনা · গন্ডা · কড়া · ক্রান্তি · তিল</span></th>
                     <th className="py-4 font-bold text-success">প্রাপ্ত জমি<br /><span className="text-xs font-normal">(শতাংশ)</span></th>
                     <th className="py-4 font-bold">প্রাপ্ত স্বর্ণ<br /><span className="text-xs font-normal">(ভরি)</span></th>
@@ -98,7 +119,7 @@ export default function FaraezResult({ results, exportRef, religion }: Props) {
                       resultRows.push(
                         <tr key={`${groupIndex}-${index}`} className={`text-center ${isExcluded ? "bg-red-50/50 text-slate-500" : "bg-white"}`}>
                           <td className="whitespace-nowrap px-4 py-3 text-left font-bold">{heirName}</td>
-                          <td className="py-3">{isExcluded ? <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white">বঞ্চিত</span> : <span className="rounded bg-emerald-700 px-2 py-0.5 text-sm font-medium text-white">{toBn((result.fraction * 100).toFixed(2))}%</span>}</td>
+                          <td className="py-3">{isExcluded ? <span className="rounded bg-red-600 px-2 py-0.5 text-xs font-medium text-white">বঞ্চিত</span> : <span className="rounded bg-emerald-700 px-2 py-0.5 text-sm font-medium text-white">{result.exactFraction ? `${toBn(result.exactFraction)} · ` : ""}{toBn((result.fraction * 100).toFixed(2))}%</span>}</td>
                           <td className="min-w-[230px] px-2 py-3 text-xs font-bold leading-6 text-primary">{measurementText(measurement)}</td>
                           <td className="py-3 text-base font-bold text-success">{result.assets.land > 0 ? toBn(result.assets.land.toFixed(3)) : "-"}</td>
                           <td className="py-3 text-base font-bold">{result.assets.gold > 0 ? toBn(result.assets.gold.toFixed(3)) : "-"}</td>

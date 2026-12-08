@@ -1,5 +1,11 @@
+import type { Metadata } from "next";
 import ServicePaywallGate from "@/src/components/services/ServicePaywallGate";
 import GeospatialMapClient from "@/src/features/geospatial-map/components/GeospatialMapClient";
+
+export const metadata: Metadata = {
+  title: "জিআইএস ম্যাপ: রাজউক দাগ ও স্যাটেলাইট | LandBD",
+  description: "ঢাকা DAP এলাকার রাজউক RS/MS দাগ, Esri স্যাটেলাইট ও ঐতিহাসিক (Wayback) ছবি এক মানচিত্রে।",
+};
 
 /**
  * Primary public GIS map.

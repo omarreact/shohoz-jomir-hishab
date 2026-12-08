@@ -1,0 +1,73 @@
+name: Settlement Orthophoto
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'scripts/maps/settlement-orthophoto.py'
+      - '.github/workflows/settlement-orthophoto.yml'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'Connectivity probe or authorized export'
+        type: choice
+        options: [probe, export]
+        default: probe
+      bounds:
+        description: 'Verified WGS84 bounds: WEST SOUTH EAST NORTH'
+        type: string
+        required: false
+      zoom:
+        description: 'Verified source zoom (15–22)'
+        type: number
+        default: 22
+      authorized:
+        description: 'Source permits download and artifact publication'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: settlement-orthophoto
+  cancel-in-progress: false
+jobs:
+  orthophoto:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install image decoder
+        run: python -m pip install Pillow
+      - name: Validate script
+        run: python -m py_compile scripts/maps/settlement-orthophoto.py
+      - name: DNS and single-tile check
+        if: ${{ github.event_name == 'pull_request' || inputs.mode == 'probe' }}
+        run: python scripts/maps/settlement-orthophoto.py --probe
+      - name: Export authorized imagery
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.mode == 'export' }}
+        env:
+          BOUNDS: ${{ inputs.bounds }}
+          ZOOM: ${{ inputs.zoom }}
+          AUTHORIZED: ${{ inputs.authorized }}
+        run: |
+          python - <<'PY'
+          import os, subprocess
+          if os.environ["AUTHORIZED"] != "true":
+              raise SystemExit("Source authorization is required.")
+          bounds = os.environ["BOUNDS"].split()
+          if len(bounds) != 4:
+              raise SystemExit("Enter four verified WGS84 bounds.")
+          subprocess.run(["python","scripts/maps/settlement-orthophoto.py","--authorized","--zoom",os.environ["ZOOM"],"--bounds",*bounds],check=True)
+          PY
+      - name: Upload complete georeferenced export
+        if: ${{ success() && github.event_name == 'workflow_dispatch' && inputs.mode == 'export' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: settlement-orthophoto
+          path: orthophoto-output/
+          if-no-files-found: error
+          retention-days: 1

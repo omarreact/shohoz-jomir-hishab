@@ -33,12 +33,14 @@ export function determinePrescribedShares(
     const share = deceasedGender === "male"
       ? (hasDescendant ? rational(1n, 8n) : rational(1n, 4n))
       : (hasDescendant ? rational(1n, 4n) : rational(1n, 2n));
-    add("স্বামী/স্ত্রী", h.spouse, share, deceasedGender === "male"
+    add("স্বামী/স্ত্রী", h.spouse, rational(share.numerator, share.denominator * BigInt(h.spouse)), deceasedGender === "male"
       ? (hasDescendant ? "সন্তান থাকায় স্ত্রী ১/৮ অংশ পাবেন (সূরা আন-নিসা: ১২)।" : "সন্তান না থাকায় স্ত্রী ১/৪ অংশ পাবেন (সূরা আন-নিসা: ১২)।")
       : (hasDescendant ? "সন্তান থাকায় স্বামী ১/৪ অংশ পাবেন (সূরা আন-নিসা: ১২)।" : "সন্তান না থাকায় স্বামী ১/২ অংশ পাবেন (সূরা আন-নিসা: ১২)।"));
   }
 
-  if (h.mother > 0) {
+  if (h.mother > 0 && h.father > 0 && h.spouse > 0 && !hasDescendant && totalSiblings < 2) {
+    add("মাতা", 1, deceasedGender === "male" ? rational(1n, 4n) : rational(1n, 6n), "পিতা ও স্বামী/স্ত্রী থাকায় মাতা অবশিষ্টাংশের এক-তৃতীয়াংশ পাবেন।");
+  } else if (h.mother > 0) {
     add("মাতা", 1, hasDescendant || totalSiblings >= 2 ? rational(1n, 6n) : rational(1n, 3n), hasDescendant || totalSiblings >= 2
       ? "সন্তান বা একাধিক ভাই-বোন থাকায় মাতা ১/৬ অংশ পাবেন (সূরা আন-নিসা: ১১)।"
       : "মাতা ১/৩ অংশ পাবেন (সূরা আন-নিসা: ১১)।");
@@ -72,16 +74,16 @@ export function determinePrescribedShares(
     add("সৎ বোন (বৈপিত্রেয়)", h.uterineSisters, perHead, "বৈপিত্রেয় ভাই-বোন নির্দিষ্ট অংশে সমহারে অংশ পাবেন (সূরা আন-নিসা: ১২)।");
   }
 
-  if (!hasMaleDescendant && h.father === 0 && h.paternalGrandFather === 0 && h.fullBrothers === 0 && h.fullSisters > 0) {
+  if (!hasDescendant && h.father === 0 && h.paternalGrandFather === 0 && h.fullBrothers === 0 && h.fullSisters > 0) {
     const total = h.fullSisters === 1 ? rational(1n, 2n) : rational(2n, 3n);
     add("সহোদর বোন", h.fullSisters, rational(total.numerator, total.denominator * BigInt(h.fullSisters)), h.fullSisters === 1
       ? "আপন ভাই না থাকায় বোন ১/২ অংশ পাবেন (সূরা আন-নিসা: ১৭৬)।"
       : "আপন ভাই না থাকায় একাধিক বোন ২/৩ অংশ পাবেন (সূরা আন-নিসা: ১৭৬)।");
   }
 
-  if (!hasMaleDescendant && h.father === 0 && h.paternalGrandFather === 0 && h.fullBrothers === 0 && h.consanguineBrothers === 0 && h.consanguineSisters > 0) {
+  if (!hasDescendant && h.father === 0 && h.paternalGrandFather === 0 && h.fullBrothers === 0 && h.consanguineBrothers === 0 && h.consanguineSisters > 0) {
     if (h.fullSisters === 1) {
-      add("সৎ বোন (বৈমাত্রেয়)", h.consanguineSisters, rational(1n, 6n), "এক আপন বোন থাকায় ২/৩ পূর্ণ করতে বৈমাত্রেয় বোন ১/৬ অংশ পাবেন (বর্তমান প্রকল্পের নিয়ম)।");
+      add("সৎ বোন (বৈমাত্রেয়)", h.consanguineSisters, rational(1n, 6n * BigInt(h.consanguineSisters)), "এক আপন বোন থাকায় ২/৩ পূর্ণ করতে বৈমাত্রেয় বোন ১/৬ অংশ পাবেন (বর্তমান প্রকল্পের নিয়ম)।");
     } else if (h.fullSisters === 0) {
       const total = h.consanguineSisters === 1 ? rational(1n, 2n) : rational(2n, 3n);
       add("সৎ বোন (বৈমাত্রেয়)", h.consanguineSisters, rational(total.numerator, total.denominator * BigInt(h.consanguineSisters)), h.consanguineSisters === 1

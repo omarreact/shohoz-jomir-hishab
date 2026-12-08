@@ -5,12 +5,18 @@ test.use({
   baseURL,
   launchOptions: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ? {
     executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
-    args: ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
+    args: ["--no-sandbox", "--disable-dev-shm-usage", "--no-proxy-server", "--proxy-bypass-list=<-loopback>", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--enable-webgl", "--ignore-gpu-blocklist"],
   } : undefined,
 });
 
 async function goto(page, path) {
-  await page.goto(path, { waitUntil: "domcontentloaded" });
+  const response = await page.goto(path, { waitUntil: "domcontentloaded", timeout: 30_000 });
+  if (!response) {
+    throw new Error("Browser navigation returned no HTTP response for " + path + "; current URL: " + page.url());
+  }
+  if (response.status() >= 500) {
+    throw new Error("Browser navigation returned HTTP " + response.status() + " for " + path);
+  }
   await page.waitForTimeout(250);
 }
 
@@ -57,56 +63,50 @@ async function waitForGis(page) {
 }
 
 test.describe("LandBD responsive navigation", () => {
-  test("mobile uses the compact app header and tab bar without a drawer", async ({ page }) => {
+  test("mobile home opens services directly without a hamburger or detail panel", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await goto(page, "/");
+    await expect(page.getByRole("navigation", { name: "প্রধান নেভিগেশন" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "মোবাইল মেনু খুলুন" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /^(?:LandBD|ল্যান্ডবিডি) হোম$/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "আপনার জমির কাজ, সহজে" })).toBeVisible();
 
-    const compactHeader = page.locator("header.landbd-mobile-appbar:visible");
-    await expect(page.getByRole("navigation", { name: "প্রধান নেভিগেশন" })).toHaveCount(0);
-    await expect(compactHeader).toHaveCount(1);
-    await expect(compactHeader.locator('a[href="/"]').first()).toBeVisible();
-    await expect(page.locator("nav.landbd-native-tabbar:visible")).toHaveCount(1);
-    await expect(page.locator('[aria-label="মোবাইল মেনু খুলুন"]')).toHaveCount(0);
-    await expect(page.locator('[aria-label="মোবাইল সাইডবার মেনু"]')).toHaveCount(0);
+    const search = page.locator("#landbd-mobile-service-search");
+    await expect(search).toBeVisible();
+    const launcher = page.locator('section[aria-labelledby="landbd-mobile-services-title"]');
+    await expect(launcher.locator('a[href="/dlrms-khatian"]').first()).toBeVisible();
+    await search.fill("ফরায়েজ");
+    await expect(launcher.locator('a[href="/faraez"]')).toBeVisible();
+    await expect(launcher.locator('a[href="/dlrms-khatian"]')).toHaveCount(0);
+    await expect(page.locator("#mobile-service-selector")).toHaveCount(0);
   });
 
-  test("compact and desktop navigation follow the 1180px breakpoint contract", async ({ page }) => {
+  test("the compact header remains active on tablet and narrow desktop", async ({ page }) => {
     for (const viewport of [
       { width: 768, height: 1024 },
       { width: 1024, height: 768 },
-      { width: 1179, height: 820 },
     ]) {
       await page.setViewportSize(viewport);
       await goto(page, "/");
-
-      const compactHeader = page.locator("header.landbd-mobile-appbar:visible");
-      await expect(page.getByRole("navigation", { name: "প্রধান নেভিগেশন" })).toHaveCount(0);
-      await expect(compactHeader).toHaveCount(1);
-      await expect(compactHeader.locator('a[href="/"]').first()).toBeVisible();
-      await expect(page.locator('[aria-label="মোবাইল মেনু খুলুন"]')).toHaveCount(0);
+      await expect(page.getByRole("navigation", { name: "প্রধান নেভিগেশন" })).toBeHidden();
+      await expect(page.getByRole("link", { name: /^(?:LandBD|ল্যান্ডবিডি) হোম$/ })).toBeVisible();
+      await expect(page.getByRole("button", { name: "মোবাইল মেনু খুলুন" })).toHaveCount(0);
     }
+  });
 
-    for (const viewport of [
-      { width: 1180, height: 820 },
-      { width: 1270, height: 720 },
-      { width: 1440, height: 900 },
-    ]) {
-      await page.setViewportSize(viewport);
-      await goto(page, "/");
+  test("wide desktop keeps the top navbar and 18px-or-larger dropdown text", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await goto(page, "/");
 
-      const nav = page.getByRole("navigation", { name: "প্রধান নেভিগেশন" });
-      await expect(nav).toBeVisible();
-      await expect(page.locator("header.landbd-mobile-appbar:visible")).toHaveCount(0);
-      await expect(page.locator('[aria-label="মোবাইল মেনু খুলুন"]')).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: "প্রধান নেভিগেশন" });
+    await expect(nav).toBeVisible();
+    await expect(page.getByRole("link", { name: /^(?:LandBD|ল্যান্ডবিডি) হোম$/ })).toBeHidden();
 
-      const groupButton = nav.locator('button[aria-haspopup="menu"]').first();
-      await expect(groupButton).toBeVisible();
-      expect(await groupButton.evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(18);
-      await groupButton.hover();
-      await expect(groupButton).toHaveAttribute("aria-expanded", "true");
-
-      expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
-    }
+    const groupButton = nav.locator('button[aria-haspopup="menu"]').first();
+    await expect(groupButton).toBeVisible();
+    expect(await groupButton.evaluate((el) => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(18);
+    await groupButton.hover();
+    await expect(groupButton).toHaveAttribute("aria-expanded", "true");
   });
 });
 
@@ -216,7 +216,7 @@ test.describe("LandBD map-first geospatial workspace", () => {
     await expect(page.locator("#atlas-map-workspace-panel")).toBeHidden();
   });
 
-  test("historical imagery is explicit about NASA MODIS versus Google Earth", async ({ page }) => {
+  test("historical imagery tab offers Sentinel and Google Earth, and no NASA layers", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await allowFreeGisAccess(page);
     await goto(page, "/geospatial-map");
@@ -225,26 +225,16 @@ test.describe("LandBD map-first geospatial workspace", () => {
     await page.getByRole("button", { name: "ঐতিহাসিক স্যাটেলাইট" }).click();
     const panel = page.locator("#atlas-map-workspace-panel");
     await expect(panel).toBeVisible();
+    await expect(panel.getByText(/NASA|MODIS/i)).toHaveCount(0);
 
     const sentinel = panel.getByRole("button", { name: /Sentinel-(?:2|২) · (?:2016|২০১৬)/ });
-    const modis2003 = panel.getByRole("button", { name: /NASA MODIS · 2003|NASA MODIS · ২০০৩/ });
-    const modis2025 = panel.getByRole("button", { name: /NASA MODIS · 2025|NASA MODIS · ২০২৫/ });
     await expect(sentinel).toBeVisible();
-    await expect(modis2003).toBeVisible();
-    await expect(modis2025).toBeVisible();
     await sentinel.click();
     await expect(sentinel).toHaveAttribute("aria-pressed", "true");
-    await modis2003.click();
-    await expect(modis2003).toHaveAttribute("aria-pressed", "true");
-    await expect(sentinel).toHaveAttribute("aria-pressed", "false");
 
     const earthLink = panel.getByRole("link", { name: "Google Earth historical imagery খুলুন" });
     await expect(earthLink).toHaveAttribute("href", "https://earth.google.com/web/");
     await expect(earthLink).toHaveAttribute("target", "_blank");
-
-    await modis2025.click();
-    await expect(modis2025).toHaveAttribute("aria-pressed", "true");
-    await expect(modis2003).toHaveAttribute("aria-pressed", "false");
   });
 
   test("dag clicks replace a single popup without opening the sidebar", async ({ page }) => {

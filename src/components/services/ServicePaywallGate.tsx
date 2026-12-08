@@ -87,13 +87,13 @@ export default function ServicePaywallGate({ serviceId, children }: { serviceId:
   return <section lang="bn" className="mx-auto my-8 max-w-xl rounded-3xl border border-emerald-100 bg-white p-5 text-center shadow-sm sm:p-8">
     <div className="mx-auto mb-3 w-fit rounded-xl bg-emerald-900 px-4 py-2 text-2xl font-black text-white">Pin<span className="text-emerald-200">Pay</span></div>
     <h2 className="text-xl font-black">{access?.enabled === false ? "সেবাটি সাময়িক বন্ধ" : "সেবা প্রবেশাধিকার"}</h2>
-    <p role="status" className="my-3 text-sm text-slate-700">
+    <p role="status" className="my-3 text-[17px] leading-7 text-slate-700">
       {message || accessError || (!access ? "যাচাই চলছে…" : access.paid ? "সেবাটি ব্যবহার করতে পেমেন্ট প্রয়োজন।" : "সেবাটি পাওয়া যাচ্ছে না।")}
     </p>
     {access?.enabled && access.paid && <>
       <p className="my-4 text-3xl font-black text-emerald-800">{formatBdtPrice(access.priceBdt)}</p>
       {access.requiresLogin
-        ? <a className="font-semibold text-emerald-800 underline" href={"/login?from=" + encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}>প্রথমে লগইন করুন</a>
+        ? <a className="inline-flex min-h-12 w-full items-center justify-center rounded-2xl bg-emerald-800 px-5 py-3 text-[17px] font-bold text-white no-underline" href={"/login?from=" + encodeURIComponent(typeof window !== "undefined" ? window.location.pathname : "/")}>প্রথমে লগইন করুন</a>
         : methodsError
           ? <p className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">পেমেন্ট পদ্ধতি লোড করা যায়নি। পরে আবার চেষ্টা করুন।</p>
           : methods.length === 0
@@ -114,6 +114,6 @@ export default function ServicePaywallGate({ serviceId, children }: { serviceId:
               </button>
             </>}
     </>}
-    <p className="mt-4 text-xs leading-relaxed text-slate-500">পেমেন্ট যাচাই সম্পন্ন না হওয়া পর্যন্ত সেবা চালু হবে না। আমরা কখনো PIN বা OTP চাই না।</p>
+    <p className="mt-4 text-[14px] leading-relaxed text-slate-600">পেমেন্ট যাচাই সম্পন্ন না হওয়া পর্যন্ত সেবা চালু হবে না। আমরা কখনো PIN বা OTP চাই না।</p>
   </section>;
 }

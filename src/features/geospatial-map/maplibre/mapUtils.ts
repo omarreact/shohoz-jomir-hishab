@@ -182,14 +182,16 @@ export function createAccuracyPolygon(latitude: number, longitude: number, radiu
 }
 
 export function updateSourceData(map: MapLibreInstance, sourceId: string, data: FeatureCollection<Geometry>): boolean {
-  if (!map.isStyleLoaded()) return false;
+  // Do NOT gate on map.isStyleLoaded(): it is false while ANY tile is still loading
+  // (slow RAJUK raster tiles keep it false), which silently dropped the plot lines.
+  // A source that exists on the map can always take setData().
   if (!isSafeGeoJson(data)) {
     logger.warn(`Rejected unsafe GeoJSON for MapLibre source (${sourceId})`);
     return false;
   }
-  const source = map.getSource(sourceId);
-  if (!source || source.type !== "geojson") return false;
   try {
+    const source = map.getSource(sourceId);
+    if (!source || source.type !== "geojson") return false;
     (source as GeoJSONSource).setData(data);
     return true;
   } catch (error) {

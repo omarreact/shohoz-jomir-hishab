@@ -18,22 +18,21 @@ export default function AssetInput({ assets, setAssets, landLocked = false }: Pr
   };
 
   return (
-    <Card className="mb-4">
-      <CardHeader className="bg-primary text-primary-foreground py-4 rounded-t-xl">
-        <CardTitle className="text-lg flex items-center m-0">
+    <Card className="mb-0">
+      <CardHeader className="bg-primary text-primary-foreground !p-3 rounded-t-xl sm:!p-4">
+        <CardTitle className="!text-base !text-white flex items-center m-0 sm:!text-lg">
           <Wallet size={18} className="mr-2" />
-          <span>সম্পত্তির বিবরণ ও খরচ (ঐচ্ছিক)</span>
+          <span>সম্পত্তি ও খরচ (ঐচ্ছিক)</span>
         </CardTitle>
       </CardHeader>
-      <CardContent className="bg-muted/30 p-6">
-        <h6 className="font-bold text-foreground mb-4 border-b border-border pb-2">রেখে যাওয়া সম্পত্তি</h6>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center">
-              <Map size={16} className="mr-1.5"/> জমি (শতাংশ)
+      <CardContent className="bg-white !p-3 sm:!p-6">
+        <h6 className="font-bold text-foreground mb-2 border-b border-border pb-2">রেখে যাওয়া সম্পত্তি</h6>
+        <div className="grid grid-cols-1 gap-2 mb-4 md:grid-cols-3 md:gap-6">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-land" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1">
+              <Map size={16} className="shrink-0"/> জমি (শতাংশ)
             </label>
-            <Input
-              type="number"
+            <Input id="faraez-asset-land" inputMode="decimal" step="any" type="number"
               placeholder="যেমন: ১০০"
               value={assets.land || ""}
               onChange={(e) => handleChange("land", e.target.value)}
@@ -42,36 +41,36 @@ export default function AssetInput({ assets, setAssets, landLocked = false }: Pr
               aria-readonly={landLocked}
             />
             {landLocked && (
-              <p className="text-xs font-semibold text-primary">GIS/RAJUK যাচাইকৃত প্লটের জমি — পরিবর্তন করা যাবে না</p>
+              <p className="col-span-2 text-xs font-semibold text-primary">GIS/RAJUK যাচাইকৃত প্লটের জমি — পরিবর্তন করা যাবে না</p>
             )}
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center">
-              <CircleDollarSign size={16} className="mr-1.5"/> স্বর্ণ (ভরি)
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-gold" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1">
+              <CircleDollarSign size={16} className="shrink-0"/> স্বর্ণ (ভরি)
             </label>
-            <Input type="number" placeholder="যেমন: ১০" value={assets.gold || ""} onChange={(e) => handleChange("gold", e.target.value)} min="0" />
+            <Input id="faraez-asset-gold" inputMode="decimal" step="any" type="number" placeholder="যেমন: ১০" value={assets.gold || ""} onChange={(e) => handleChange("gold", e.target.value)} min="0" />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center">
-              <Wallet size={16} className="mr-1.5"/> নগদ অর্থ (টাকা)
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-cash" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1">
+              <Wallet size={16} className="shrink-0"/> নগদ অর্থ (টাকা)
             </label>
-            <Input type="number" placeholder="যেমন: ৫০০০০" value={assets.cash || ""} onChange={(e) => handleChange("cash", e.target.value)} min="0" />
+            <Input id="faraez-asset-cash" inputMode="decimal" step="any" type="number" placeholder="যেমন: ৫০০০০" value={assets.cash || ""} onChange={(e) => handleChange("cash", e.target.value)} min="0" />
           </div>
         </div>
 
         <h6 className="font-bold text-destructive mb-4 border-b border-border pb-2 mt-2">খরচ ও কর্তন (নগদ অর্থ থেকে বাদ যাবে)</h6>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center"><Receipt size={16} className="mr-1.5"/> কাফন-দাফন খরচ (টাকা)</label>
-            <Input type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ১০০০০" value={assets.funeralCost || ""} onChange={(e) => handleChange("funeralCost", e.target.value)} min="0" />
+        <div className="grid grid-cols-1 gap-2 md:grid-cols-3 md:gap-6">
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-funeralCost" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1"><Receipt size={16} className="shrink-0"/> কাফন-দাফন খরচ (টাকা)</label>
+            <Input id="faraez-asset-funeralCost" inputMode="decimal" step="any" type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ১০০০০" value={assets.funeralCost || ""} onChange={(e) => handleChange("funeralCost", e.target.value)} min="0" />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center"><CreditCard size={16} className="mr-1.5"/> ঋণ বা দেনা (টাকা)</label>
-            <Input type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ২০০০০" value={assets.debt || ""} onChange={(e) => handleChange("debt", e.target.value)} min="0" />
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-debt" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1"><CreditCard size={16} className="shrink-0"/> ঋণ বা দেনা (টাকা)</label>
+            <Input id="faraez-asset-debt" inputMode="decimal" step="any" type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ২০০০০" value={assets.debt || ""} onChange={(e) => handleChange("debt", e.target.value)} min="0" />
           </div>
-          <div className="space-y-2">
-            <label className="text-sm font-bold text-muted-foreground flex items-center"><FileText size={16} className="mr-1.5"/> অসিয়ত (টাকা - সর্বোচ্চ ১/৩)</label>
-            <Input type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ১০০০০" value={assets.wasiyat || ""} onChange={(e) => handleChange("wasiyat", e.target.value)} min="0" />
+          <div className="grid min-w-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)] items-center gap-2 md:block md:space-y-2">
+            <label htmlFor="faraez-asset-wasiyat" className="text-sm font-bold text-muted-foreground flex min-w-0 items-center gap-1"><FileText size={16} className="shrink-0"/> অসিয়ত (টাকা - সর্বোচ্চ ১/৩)</label>
+            <Input id="faraez-asset-wasiyat" inputMode="decimal" step="any" type="number" className="border-destructive/50 focus-visible:ring-destructive" placeholder="যেমন: ১০০০০" value={assets.wasiyat || ""} onChange={(e) => handleChange("wasiyat", e.target.value)} min="0" />
           </div>
         </div>
       </CardContent>

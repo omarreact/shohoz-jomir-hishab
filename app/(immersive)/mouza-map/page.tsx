@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
 import ServicePaywallGate from "@/src/components/services/ServicePaywallGate";
 import MouzaMapPageTabs from "@/src/features/geospatial-map/components/MouzaMapPageTabs";
 import DynamicPageGate from "@/src/shared/components/DynamicPageGate";
+
+export const metadata: Metadata = {
+  title: "মৌজা ম্যাপ: প্রিভিউ ও ডাউনলোড | LandBD",
+  description: "জেলা, উপজেলা ও মৌজা বেছে রাজউক জরিপ তথ্য থেকে মৌজা নকশা দেখুন ও PDF/PNG নামান।",
+};
 
 /** Never expose the sample-file browser as an official production record source. */
 export default function MouzaMapPage() {

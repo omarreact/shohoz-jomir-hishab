@@ -66,6 +66,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     defaultAccess: "public",
   },
   {
+    id: "/plot-profile",
+    name: "জমির প্রোফাইল",
+    description: "ডিএলআরএমএস খতিয়ান ও রাজউক প্লট জ্যামিতি মৌজা + জেএল + দাগ দিয়ে মিলিয়ে এক পেজে দেখায়।",
+    category: "খতিয়ান ও রেকর্ড",
+    defaultAccess: "public",
+  },
+  {
     id: "/survey-khatian",
     name: "সার্ভে খতিয়ান (পুরনো লিংক)",
     description: "/dlrms-khatian-এ রিডাইরেক্ট হওয়া পুরনো সার্ভে খতিয়ান রুট।",
@@ -113,6 +120,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     description: "MapLibre অ্যাডভান্সড শেল — সরাসরি URL; প্রাইমারি নেভে নয়।",
     category: "মানচিত্র ও জিআইএস",
     defaultAccess: "public",
+  },
+  {
+    id: "/orthophoto",
+    name: "অর্থোফটো PNG এক্সপোর্ট",
+    description: "অনুমোদিত সরকারি অর্থোফটো টাইল পরীক্ষা ও স্থানাঙ্কসহ PNG তৈরি।",
+    category: "মানচিত্র ও জিআইএস",
+    defaultAccess: "logged_in",
   },
   {
     id: "/rajuk-test",

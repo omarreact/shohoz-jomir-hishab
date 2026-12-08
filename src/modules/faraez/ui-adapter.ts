@@ -39,6 +39,7 @@ export function toUiResults(result: FaraezResult, assets: AssetsInput): HeirResu
       heirType: allocation.heirType,
       count: allocation.count,
       fraction,
+      exactFraction: `${allocation.fraction.numerator}/${allocation.fraction.denominator}`,
       totalShare: rationalToNumber(allocation.totalShare),
       reasoning: allocation.reasoning,
       assets: {

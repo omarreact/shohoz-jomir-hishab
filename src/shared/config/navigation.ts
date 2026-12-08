@@ -4,9 +4,9 @@ import { LEGACY_ROUTE_REDIRECTS } from "../routing/route-registry";
 
 /** One source of navigation group/order for desktop, mobile and footer. */
 export const NAV_SECTIONS = [
-  { id: "records", label: "রেকর্ড", keys: ["records", "dlrmsKhatian", "surveyKhatian"] },
+  { id: "records", label: "রেকর্ড", keys: ["records", "dlrmsKhatian", "plotProfile", "surveyKhatian"] },
   { id: "calculations", label: "হিসাব", keys: ["landMeasurement", "inheritance"] },
-  { id: "maps", label: "মানচিত্র", keys: ["landMap", "mouzaDownload", "mapQa"] },
+  { id: "maps", label: "মানচিত্র", keys: ["landMap", "mouzaDownload", "orthophoto", "mapQa"] },
   { id: "documents", label: "ডকুমেন্ট", keys: ["documents", "mouzaKhatianBook"] },
   { id: "guides", label: "গাইড", keys: ["blog", "faq", "contact", "terms", "privacy"] },
 ] as const satisfies ReadonlyArray<{ id: string; label: string; keys: readonly FeatureRouteKey[] }>;
@@ -24,13 +24,13 @@ export const GLOBAL_NAVIGATION: readonly GlobalNavigationItem[] = [
     type: "dropdown",
     id: "survey-records",
     label: "সার্ভে খতিয়ান",
-    keys: ["dlrmsKhatian", "surveyKhatian", "mouzaKhatianBook", "documents"],
+    keys: ["dlrmsKhatian", "plotProfile", "mouzaKhatianBook", "documents"],
   },
   {
     type: "dropdown",
     id: "maps",
     label: "ম্যাপ",
-    keys: ["landMap", "mouzaDownload", "mapQa"],
+    keys: ["landMap", "mouzaDownload", "orthophoto", "mapQa"],
   },
   { type: "link", label: "ব্লগ", key: "blog" },
   { type: "link", label: "যোগাযোগ", key: "contact" },
@@ -38,8 +38,8 @@ export const GLOBAL_NAVIGATION: readonly GlobalNavigationItem[] = [
 
 /** Compact mobile sheet. Labels and destination paths resolve from feature routes. */
 export const MOBILE_MENU_KEYS = [
-  "dlrmsKhatian", "landMeasurement", "inheritance",
-  "mouzaDownload", "mouzaKhatianBook", "blog",
+  "dlrmsKhatian", "plotProfile", "landMeasurement", "inheritance",
+  "mouzaDownload", "orthophoto", "mouzaKhatianBook", "blog",
 ] as const satisfies readonly FeatureRouteKey[];
 
 /** Segment-safe active state for nested routes and canonical URL aliases. */

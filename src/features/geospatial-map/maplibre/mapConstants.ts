@@ -11,9 +11,9 @@ export type LayerDef = {
 };
 
 export const LAYERS: LayerDef[] = [
-  { key: "dap", label: "প্রস্তাবিত ভূমি ব্যবহার", description: "জমির পরিকল্পিত ব্যবহার ও অঞ্চল", color: "#16a34a", defaultVisible: true },
+  { key: "dap", label: "প্রস্তাবিত ভূমি ব্যবহার", description: "জমির পরিকল্পিত ব্যবহার ও অঞ্চল", color: "#16a34a", defaultVisible: false },
   { key: "rs", label: "আরএস মৌজা", description: "আরএস জরিপের মৌজা সীমানা ও দাগ", color: "#151c1a", defaultVisible: true },
-  { key: "ms", label: "এমএস মৌজা", description: "এমএস জরিপের মৌজা সীমানা ও দাগ", color: "#dc2626", defaultVisible: true },
+  { key: "ms", label: "এমএস মৌজা", description: "এমএস জরিপের মৌজা সীমানা ও দাগ", color: "#dc2626", defaultVisible: false },
   { key: "flood", label: "বন্যা ঝুঁকি", description: "বন্যা ঝুঁকির অনুমানভিত্তিক অঞ্চল", color: "#0891b2", defaultVisible: false },
   { key: "boundary", label: "পরিকল্পনা সীমানা", description: "এলাকাভিত্তিক পরিকল্পনার সীমা", color: "#ea580c", defaultVisible: false },
   { key: "transport", label: "সড়ক সংযোগ", description: "সড়ক ও যোগাযোগ নেটওয়ার্ক", color: "#dc2626", defaultVisible: false },
@@ -21,10 +21,11 @@ export const LAYERS: LayerDef[] = [
 
 export const PUBLIC_LAYER_VISIBILITY: Record<LayerKey, boolean> = {
   dap: false,
-  // Public visitors should see both cadastral Mauza tile layers by default.
-  // Advanced layer management remains intended for authenticated users.
+  // Default = RS only. Evidence (RAJUK service, Nov 2026): RS covers the whole
+  // Dhaka DAP area (916,747 plots) while MS covers only central Dhaka (468,456
+  // plots). Drawing both gives double lines on the same land, so MS is opt-in.
   rs: true,
-  ms: true,
+  ms: false,
   flood: false,
   boundary: false,
   transport: false,
@@ -32,35 +33,32 @@ export const PUBLIC_LAYER_VISIBILITY: Record<LayerKey, boolean> = {
 
 export const PUBLIC_LAYER_OPACITY: Record<LayerKey, number> = {
   dap: 1,
-  rs: 0.20,
-  ms: 0.14,
+  rs: 0.9,
+  ms: 0.85,
   flood: 1,
   boundary: 1,
   transport: 1,
 };
 
 export const ADVANCED_LAYER_VISIBILITY = Object.fromEntries(LAYERS.map((layer) => [layer.key, layer.defaultVisible])) as Record<LayerKey, boolean>;
-export const ADVANCED_LAYER_OPACITY = Object.fromEntries(LAYERS.map((layer) => [layer.key, layer.key === "ms" ? 0.14 : layer.key === "rs" ? 0.20 : 0.72])) as Record<LayerKey, number>;
+export const ADVANCED_LAYER_OPACITY = Object.fromEntries(LAYERS.map((layer) => [layer.key, layer.key === "ms" ? 0.85 : layer.key === "rs" ? 0.9 : 0.72])) as Record<LayerKey, number>;
 
 // OSM: blocked by tile.openstreetmap.org policy (x-blocked).
 // Carto light: usable after removing Leaflet {r} token.
 // Default public basemap: Esri satellite (verified working in production).
-export const PUBLIC_BASEMAP_KEYS: BasemapKey[] = ["satellite", "light", "sentinel2016", "satellite2003", "satellite2010", "satellite2020", "satellite2025"];
+export const PUBLIC_BASEMAP_KEYS: BasemapKey[] = ["satellite", "wayback", "light", "sentinel2016"];
 export const BASemap_LABELS: Record<BasemapKey, string> = {
   osm: "রাস্তার মানচিত্র",
   light: "রাস্তার মানচিত্র",
-  satellite: "স্যাটেলাইট",
+  satellite: "বর্তমান স্যাটেলাইট",
   sentinel2016: "Sentinel-2 ২০১৬ (১০ মি)",
-  satellite2003: "NASA MODIS ২০০৩",
-  satellite2010: "NASA MODIS ২০১০",
-  satellite2020: "NASA MODIS ২০২০",
-  satellite2025: "NASA MODIS ২০২৫",
+  wayback: "ঐতিহাসিক (Wayback)",
 };
 
 
-/** Public imagery choices: NASA GIBS open imagery and EOxCloudless 2016 CC BY 4.0 only.
+/** Extra public imagery choices: EOxCloudless 2016 (CC BY 4.0) only.
  * Other EOxCloudless vintages cannot be embedded in commercial LandBD without a license.
- * MODIS dates are specific daily observations, NOT annual cloud-free composites.
+ * Dated high-resolution history comes from the "wayback" basemap (Esri Wayback).
  */
 export const FREE_IMAGERY_OPTIONS: Array<{
   key: BasemapKey;
@@ -74,13 +72,7 @@ export const FREE_IMAGERY_OPTIONS: Array<{
     description: "EOxCloudless, প্রায় ১০ মিটার রেজোলিউশন",
     detail: "CC BY 4.0 · ২০১৬–১৭ এর মিশ্র চিত্র; সীমানা নির্ধারণে নয়",
   },
-  ...([2003, 2010, 2020, 2025] as const).map((year) => ({
-    key: `satellite${year}` as BasemapKey,
-    label: `NASA MODIS · ${year}`,
-    description: `${year}-01-17 তারিখের আঞ্চলিক চিত্র · প্রায় ২৫০ মিটার`,
-    detail: "খুব কম বিস্তারিত; দাগ, ঘর বা মালিকানা যাচাই করা যাবে না",
-  })),
 ];
 
-export const GOOGLE_EARTH_2003_URL = "https://earth.google.com/web/";
+export const GOOGLE_EARTH_URL = "https://earth.google.com/web/";
 export const GOOGLE_EARTH_HISTORICAL_DOCS_URL = "https://developers.google.com/maps/documentation/earth/historical-imagery";
