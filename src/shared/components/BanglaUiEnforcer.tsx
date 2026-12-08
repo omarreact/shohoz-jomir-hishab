@@ -34,8 +34,26 @@ function shouldSkipNode(node: Node): boolean {
   return Boolean(element?.closest(SKIP_SELECTOR));
 }
 
+// React tags every host element it has hydrated (or rendered) with an
+// internal `__reactFiber$…` key. Server HTML inside a Suspense boundary that
+// has not hydrated yet carries no such key; editing it makes React throw #418.
+let deferUntilHydrated: ((node: Node) => void) | null = null;
+let forceLocalize = false;
+
+function isOwnedByReact(element: Element | null): boolean {
+  if (!element) return true;
+  for (const key in element) {
+    if (key.startsWith("__reactFiber$") || key.startsWith("__reactProps$")) return true;
+  }
+  return false;
+}
+
 function localizeTextNode(node: Text): void {
   if (shouldSkipNode(node)) return;
+  if (!forceLocalize && !isOwnedByReact(node.parentElement)) {
+    deferUntilHydrated?.(node);
+    return;
+  }
   const current = node.nodeValue;
   if (!current?.trim()) return;
   const localized = translateUiText(current);
@@ -44,6 +62,10 @@ function localizeTextNode(node: Text): void {
 
 function localizeAttributes(element: Element): void {
   if (element.matches(SKIP_SELECTOR) || element.closest("[data-bangla-ignore='true'], [translate='no']")) {
+    return;
+  }
+  if (!forceLocalize && !isOwnedByReact(element)) {
+    deferUntilHydrated?.(element);
     return;
   }
 
@@ -92,6 +114,31 @@ export default function BanglaUiEnforcer() {
       pending.forEach((node) => { if (node.isConnected) localizeTree(node); });
       pending.clear();
     };
+    // Nodes not yet hydrated are retried; after ~10s anything still unowned is
+    // not React's (e.g. map library widgets) and is localised directly.
+    const deferred = new Map<Node, number>();
+    let deferredTimer: number | null = null;
+    const MAX_DEFER_TRIES = 20;
+    const flushDeferred = () => {
+      deferredTimer = null;
+      const batch = [...deferred.entries()];
+      deferred.clear();
+      for (const [node, tries] of batch) {
+        if (!node.isConnected) continue;
+        const owner = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+        if (isOwnedByReact(owner) || tries >= MAX_DEFER_TRIES) {
+          forceLocalize = true;
+          try { localizeTree(node); } finally { forceLocalize = false; }
+        } else {
+          deferred.set(node, tries + 1);
+        }
+      }
+      if (deferred.size) deferredTimer = window.setTimeout(flushDeferred, 500);
+    };
+    deferUntilHydrated = (node: Node) => {
+      if (!deferred.has(node)) deferred.set(node, 0);
+      if (deferredTimer === null) deferredTimer = window.setTimeout(flushDeferred, 500);
+    };
     const schedulePending = () => {
       if (pendingHandle !== null) return;
       pendingHandle = typeof window.requestIdleCallback === "function"
@@ -133,6 +180,9 @@ export default function BanglaUiEnforcer() {
 
     return () => {
       cancel();
+      deferUntilHydrated = null;
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
+      deferred.clear();
       observer?.disconnect();
       if (pendingHandle !== null) {
         if (typeof window.cancelIdleCallback === "function") window.cancelIdleCallback(pendingHandle);

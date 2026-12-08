@@ -1,4 +1,6 @@
 import "server-only";
+import { resolveFirebaseProjectId } from "@/src/modules/database/firebaseProjectId";
+export { resolveFirebaseProjectId };
 
 import { importPKCS8, SignJWT } from "jose";
 
@@ -22,9 +24,7 @@ type FirestoreDocument = {
 let accessTokenCache: { token: string; expiresAt: number } | null = null;
 
 function projectId(): string {
-  const value =
-    process.env.FIREBASE_PROJECT_ID?.trim() ||
-    process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID?.trim();
+  const value = resolveFirebaseProjectId();
   if (!value) throw new Error("Firebase project ID is not configured");
   return value;
 }
@@ -56,7 +56,7 @@ function serviceAccountEmail(): string {
 
 export function hasFirebaseRestAdminCredentials(): boolean {
   return Boolean(
-    (process.env.FIREBASE_PROJECT_ID || process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID) &&
+    resolveFirebaseProjectId() &&
       process.env.FIREBASE_CLIENT_EMAIL &&
       process.env.FIREBASE_PRIVATE_KEY,
   );

@@ -8,6 +8,7 @@ describe("service entitlement privileged bypass", () => {
   });
 
   function mockRegistry() {
+    jest.doMock("@/src/lib/payments-mode", () => ({ paymentsEnforced: jest.fn(async () => true) }));
     jest.doMock("@/src/lib/services-registry", () => ({
       isServiceId: (id: unknown) => id === "mouza-map",
       servicePrice: () => 100,
