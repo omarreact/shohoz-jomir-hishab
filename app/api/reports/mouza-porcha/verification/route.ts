@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
-import { collections, isFirebaseAdminReady } from "@/src/modules/database/firebaseAdmin";
+import { createDocumentWithId } from "@/src/modules/database/serverRead";
 import { protectPublicVerificationWrite } from "@/src/modules/security/publicVerificationSecurity";
 import { normalizeReportText } from "@/src/features/land-records/reports/mouza-porcha-report";
 
@@ -26,23 +25,16 @@ export async function POST(request: Request) {
   const securityError = await protectPublicVerificationWrite(request, "mouza-porcha");
   if (securityError) return securityError;
 
-  if (!isFirebaseAdminReady()) {
-    return Response.json(
-      { error: "রিপোর্ট যাচাই সেবা বর্তমানে প্রস্তুত নয়। PDF তৈরি করা যাবে, তবে QR যাচাই থাকবে না।" },
-      { status: 503 },
-    );
-  }
 
   try {
     const input = requestSchema.parse(await request.json());
     const reportId = `LANDBD-${randomUUID().replace(/-/g, "").slice(0, 12).toUpperCase()}`;
     const generatedAt = new Date().toISOString();
 
-    await collections.reportVerifications.doc(reportId).create({
+    const stored = await createDocumentWithId("reportVerifications", reportId, {
       reportId,
       documentType: "INFORMATION_REPORT",
       generatedAt,
-      createdAt: FieldValue.serverTimestamp(),
       district: normalizeReportText(input.district),
       upazila: normalizeReportText(input.upazila),
       survey: normalizeReportText(input.survey),
@@ -57,6 +49,9 @@ export async function POST(request: Request) {
       source: "DLRMS_PUBLIC_RECORDS",
       governmentCertified: false,
     });
+    if (stored === "unavailable") {
+      return Response.json({ error: "রিপোর্ট যাচাই সেবা বর্তমানে প্রস্তুত নয়। PDF তৈরি করা যাবে, তবে QR যাচাই থাকবে না।" }, { status: 503 });
+    }
 
     return Response.json({
       reportId,

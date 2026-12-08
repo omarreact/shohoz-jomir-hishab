@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { getSearchIndexingEnabled } from "@/src/modules/search/server/searchIndexingPolicy";
 
 import "./globals.css";
 import "./landbd-theme.css";
@@ -81,15 +80,14 @@ const baseMetadata: Metadata = {
   },
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const enabled = await getSearchIndexingEnabled();
-  return {
-    ...baseMetadata,
-    robots: enabled
-      ? { index: true, follow: true }
-      : { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false, noarchive: true } },
-  };
-}
+// Robots policy is enforced at request time by the proxy's X-Robots-Tag
+// header (see searchIndexingPolicy). Statically prerendered pages would bake
+// a build-time noindex into their HTML, so the meta tag stays permissive and
+// private, unpublished and not-found pages add their own noindex.
+export const metadata: Metadata = {
+  ...baseMetadata,
+  robots: { index: true, follow: true },
+};
 
 export default function RootLayout({
   children,

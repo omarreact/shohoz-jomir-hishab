@@ -5,6 +5,9 @@ import { SITE_CONFIG } from "@/src/shared/config/site";
 
 export default function NotFound() {
   return (
+    <>
+    {/* Streamed pages that call notFound() keep a 200 status; make sure they are never indexed. */}
+    <meta name="robots" content="noindex, nofollow" />
     <main className="flex min-h-[70vh] items-center justify-center bg-[var(--background)] px-4 py-12 text-center sm:py-16">
       <div className="w-full max-w-xl rounded-3xl border border-[var(--border-color)] bg-white px-5 py-9 shadow-[var(--shadow-md)] sm:px-10 sm:py-12">
         <span className="landbd-icon-tile mx-auto h-14 w-14">
@@ -43,5 +46,6 @@ export default function NotFound() {
         </div>
       </div>
     </main>
+    </>
   );
 }

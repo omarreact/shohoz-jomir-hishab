@@ -19,7 +19,8 @@ export async function protectPublicVerificationWrite(
       { status: 413, headers: { "Cache-Control": "no-store" } });
   }
 
-  const ip = request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
+  const ip = request.headers.get("cf-connecting-ip")?.trim()
+    || request.headers.get("x-vercel-forwarded-for")?.split(",")[0]?.trim()
     || request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
     || request.headers.get("x-real-ip") || "unknown";
   try {
