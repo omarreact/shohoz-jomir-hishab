@@ -38,7 +38,7 @@ if (maintenance) {
   await check("anonymous admin blocked", "/admin", [503]);
   await check("anonymous sensitive API blocked", "/api/porcha?q=qa", [503]);
 } else {
-  for (const path of ["/", "/khatiyan", "/dlrms-khatian", "/mouza-khatian-book",
+  for (const path of ["/", "/khatiyan", "/dlrms-khatian", "/plot-profile", "/mouza-khatian-book",
     "/mouza-dag-report", "/geospatial-map", "/mouza-map", "/blog", "/login", "/faq"]) {
     await check("public page " + path, path, [200]);
   }

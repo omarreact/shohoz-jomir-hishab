@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import ReportTable from "./mouza-report/ReportTable";
 import "./mouza-report/report-document.css";
 import type { KhatianIndex } from "../types";
+import { numericLand } from "../lib/numeric-land";
 import {
   buildMouzaReportRows,
   paginateMouzaReportRows,
@@ -40,20 +41,11 @@ type Props = {
 };
 
 const bnDigits = "০১২৩৪৫৬৭৮৯";
-const arDigits = "٠١٢٣٤٥٦٧٨٩";
 
 function toBanglaNumber(value: string | number): string {
   return String(value).replace(/[0-9]/g, (digit) => bnDigits[Number(digit)]);
 }
 
-function numericLand(value: string): number {
-  const latin = value
-    .replace(/[০-৯]/g, (digit) => String(bnDigits.indexOf(digit)))
-    .replace(/[٠-٩]/g, (digit) => String(arDigits.indexOf(digit)))
-    .replace(/[^\d.+-]/g, "");
-  const parsed = Number(latin);
-  return Number.isFinite(parsed) ? parsed : 0;
-}
 
 export default function MouzaPorchaDocument({
   rows,

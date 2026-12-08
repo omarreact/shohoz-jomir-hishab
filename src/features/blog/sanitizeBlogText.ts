@@ -19,7 +19,12 @@ export function decodeHtmlEntities(text: string): string {
 export function toPlainText(htmlOrText: string | null | undefined): string {
   if (!htmlOrText) return "";
   const noTags = htmlOrText.replace(/<[^>]*>/g, " ");
-  return decodeHtmlEntities(noTags).replace(/\s+/g, " ").trim();
+  // Stored excerpts are sometimes cut mid-entity ("জমির&nb..."); drop the fragment.
+  const noBrokenEntity = noTags.replace(/&[a-z#0-9]{0,8}(?=(?:\.\.\.|…)?\s*$)/i, "");
+  return decodeHtmlEntities(noBrokenEntity)
+    .replace(/&(?:amp|lt|gt|[a-z]+|#\d+);?(?=(?:\.\.\.|…)\s*$)/i, "")
+    .replace(/\s+/g, " ")
+    .trim();
 }
 
 const ALLOWED_TAGS = new Set([

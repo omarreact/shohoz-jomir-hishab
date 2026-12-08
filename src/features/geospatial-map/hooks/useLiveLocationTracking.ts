@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState, type MutableRefObject } from 
 import { Marker, type Map as MapLibreInstance } from "maplibre-gl";
 import { createAccuracyPolygon, updateSourceData } from "@/src/features/geospatial-map/maplibre/mapUtils";
 import { VECTOR_SOURCES } from "@/src/features/geospatial-map/maplibre/types";
+import { geolocationErrorMessage } from "../lib/geolocationMessage";
 import { logger } from "@/src/shared/utils/logger";
 
 type Props = {
@@ -143,7 +144,7 @@ export function useLiveLocationTracking({ mapRef, mapReady, notify }: Props) {
       (error) => {
         logger.warn("Live geolocation failed", error);
         setLocating(false);
-        notify(error.message || "অবস্থান নির্ণয় করা যায়নি");
+        notify(geolocationErrorMessage(error));
       },
       {
         enableHighAccuracy: true,

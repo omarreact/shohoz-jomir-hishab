@@ -1,207 +1,121 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
 import {
-  ArrowUpRight,
+  ArrowRight,
   BookOpen,
   Calculator,
   ChevronRight,
-  Download,
   FileSearch,
   FileText,
   HelpCircle,
+  LandPlot,
   MapPinned,
   Phone,
   Ruler,
   Scale,
   ScrollText,
-  ShieldCheck,
+  Download,
   type LucideIcon,
 } from "lucide-react";
 import { FEATURE_ROUTES } from "@/src/shared/config/feature-routes";
-import { SITE_CONFIG } from "@/src/shared/config/site";
+import { LAND_SERVICES, type ServiceCategory } from "@/src/shared/config/service-catalog";
 
-type Tool = {
-  href: string;
-  title: string;
-  description: string;
-  meta: string;
-  icon: LucideIcon;
+const SERVICE_ICONS: Record<string, LucideIcon> = {
+  "share-calculator": Calculator,
+  "land-measurement": Ruler,
+  faraez: Scale,
+  "dlrms-khatian": FileSearch,
+  "plot-profile": LandPlot,
+  "mouza-khatian-book": ScrollText,
+  porcha: FileText,
+  "geospatial-map": MapPinned,
+  "mouza-map": Download,
 };
 
-type Domain = {
-  id: string;
-  label: string;
-  eyebrow: string;
-  icon: LucideIcon;
-  tools: Tool[];
-};
-
-const DOMAINS: Domain[] = [
-  {
-    id: "records",
-    label: "রেকর্ড",
-    eyebrow: "খতিয়ান ও ভূমি রেকর্ড",
-    icon: FileSearch,
-    tools: [
-      { href: FEATURE_ROUTES.dlrmsKhatian, title: "DLRMS খতিয়ান", description: "জেলা, উপজেলা, মৌজা ও খতিয়ান নম্বরভিত্তিক অনুসন্ধান।", meta: "সরকারি উৎসভিত্তিক", icon: FileSearch },
-      { href: FEATURE_ROUTES.records, title: "খতিয়ান হিসাব", description: "হিস্যা, আনা, গন্ডা ও জমির পরিমাণ হিসাব।", meta: "ক্যালকুলেশন", icon: Calculator },
-    ],
-  },
-  {
-    id: "calculations",
-    label: "হিসাব",
-    eyebrow: "পরিমাপ ও উত্তরাধিকার",
-    icon: Ruler,
-    tools: [
-      { href: FEATURE_ROUTES.landMeasurement, title: "জমি পরিমাপ", description: "শতক, কাঠা, বিঘা, একর ও বর্গফুট রূপান্তর।", meta: "লাইভ ফলাফল", icon: Ruler },
-      { href: FEATURE_ROUTES.inheritance, title: "ফারায়েজ", description: "ওয়ারিশের তথ্য দিয়ে অংশ বণ্টনের সহায়ক হিসাব।", meta: "উত্তরাধিকার", icon: Scale },
-    ],
-  },
-  {
-    id: "maps",
-    label: "মানচিত্র",
-    eyebrow: "GIS, প্লট ও মৌজা",
-    icon: MapPinned,
-    tools: [
-      { href: FEATURE_ROUTES.landMap, title: "RAJUK GIS", description: "প্লট, মৌজা, RS/MS ও উপলভ্য GIS স্তর দেখুন।", meta: "Map workspace", icon: MapPinned },
-      { href: FEATURE_ROUTES.mouzaDownload, title: "মৌজা ম্যাপ", description: "RS/MS মৌজা নির্বাচন, প্রিভিউ ও এক্সপোর্ট।", meta: "Export", icon: Download },
-    ],
-  },
-  {
-    id: "documents",
-    label: "ডকুমেন্ট",
-    eyebrow: "রিপোর্ট ও সনদ",
-    icon: FileText,
-    tools: [
-      { href: FEATURE_ROUTES.documents, title: "পর্চা", description: "পর্চা ও ভূমি নথির সহায়ক রিসোর্স।", meta: "নথি", icon: FileText },
-      { href: FEATURE_ROUTES.mouzaKhatianBook, title: "মৌজা খতিয়ান বই", description: "রিপোর্ট, যাচাই ও প্রিন্ট ওয়ার্কস্পেস।", meta: "A4 / Export", icon: ScrollText },
-    ],
-  },
-  {
-    id: "guides",
-    label: "গাইড",
-    eyebrow: "সহায়তা ও ব্যাখ্যা",
-    icon: BookOpen,
-    tools: [
-      { href: FEATURE_ROUTES.blog, title: "ব্লগ ও গাইড", description: "ভূমি বিষয়ক ব্যাখ্যা, আপডেট ও ব্যবহারিক নির্দেশনা।", meta: "Knowledge", icon: BookOpen },
-      { href: FEATURE_ROUTES.faq, title: "প্রশ্নোত্তর", description: "সাধারণ প্রশ্নের সংক্ষিপ্ত ও পরিষ্কার উত্তর।", meta: "FAQ", icon: HelpCircle },
-      { href: FEATURE_ROUTES.contact, title: "যোগাযোগ", description: "সহায়তা বা মতামতের জন্য যোগাযোগ করুন।", meta: "Support", icon: Phone },
-    ],
-  },
+const GROUPS: { category: ServiceCategory; title: string; copy: string }[] = [
+  { category: "খতিয়ান", title: "খতিয়ান ও রেকর্ড", copy: "জমির মালিকানার তথ্য খুঁজুন ও নথি তৈরি করুন" },
+  { category: "হিসাব", title: "হিসাব", copy: "মাপ, হিস্যা ও উত্তরাধিকারের অংশ বের করুন" },
+  { category: "মানচিত্র", title: "মানচিত্র", copy: "জমির অবস্থান ও মৌজার মানচিত্র দেখুন" },
 ];
 
+const STEPS = [
+  ["১", "সেবা বেছে নিন", "উপরের তালিকা বা খোঁজার ঘর থেকে আপনার কাজটি খুলুন।"],
+  ["২", "তথ্য দিন", "জেলা, মৌজা, দাগ বা মাপ — যা চাওয়া হবে, ধাপে ধাপে দিন।"],
+  ["৩", "ফল দেখুন ও যাচাই করুন", "ফল প্রিন্ট বা সংরক্ষণ করুন; দাপ্তরিক কাজে মূল রেকর্ড মিলিয়ে নিন।"],
+] as const;
+
+/** Desktop service directory: every public service, grouped by the job it does. */
 export default function EasyToolsHub() {
-  const [activeDomain, setActiveDomain] = useState("records");
-  const domain = useMemo(
-    () => DOMAINS.find((item) => item.id === activeDomain) ?? DOMAINS[0],
-    [activeDomain],
-  );
+  const services = LAND_SERVICES.filter((service) => service.id !== "survey-khatian" && service.id !== "rajuk-plot");
 
   return (
-    <section id="tools" className="border-b border-[var(--border-color)] bg-white">
-      <div className="mx-auto max-w-[1440px] px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
-        <div className="grid gap-5 lg:grid-cols-[1fr_auto] lg:items-end">
-          <div>
-            <span className="landbd-section-kicker inline-flex px-3 py-1.5 text-xs font-extrabold">PRODUCT DOMAINS</span>
-            <h2 className="mt-3 text-3xl font-black tracking-[-0.035em] text-[var(--foreground)] sm:text-4xl">
-              একটি পণ্য, পাঁচটি কাজের ক্ষেত্র
-            </h2>
-            <p className="mt-3 max-w-3xl text-base leading-7 text-[var(--muted-foreground)]">
-              প্রতিটি টুলের নিজস্ব কাজ আছে, কিন্তু নেভিগেশন, স্টেট, ফলাফল ও উৎস দেখানোর ভাষা একই।
-            </p>
-          </div>
-          <div className="landbd-trust-note">
-            <ShieldCheck size={17} />
-            ফলাফল + উৎস + যাচাই অবস্থা
-          </div>
+    <section id="tools" className="border-b border-[var(--border-color)] bg-[var(--card-bg)]" aria-labelledby="landbd-services-title">
+      <div className="mx-auto max-w-[1280px] px-6 py-14 lg:px-8 lg:py-16">
+        <div className="max-w-3xl">
+          <h2 id="landbd-services-title" className="landbd-heading-2 text-[var(--foreground)]">সব সেবা</h2>
+          <p className="mt-2 text-[18px] leading-8 text-[var(--muted-foreground)]">
+            কাজের ধরন অনুযায়ী সাজানো। যেকোনো সেবায় ক্লিক করলে সরাসরি সেই কাজের পেজ খুলবে।
+          </p>
         </div>
 
-        <div className="mt-8 flex gap-2 overflow-x-auto pb-2" role="tablist" aria-label="LandBD কাজের ক্ষেত্র">
-          {DOMAINS.map((item) => {
-            const Icon = item.icon;
-            const selected = item.id === domain.id;
+        <div className="mt-8 grid gap-5 lg:grid-cols-3">
+          {GROUPS.map((group) => {
+            const items = services.filter((service) => service.category === group.category);
             return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveDomain(item.id)}
-                className={selected ? "landbd-domain-tab landbd-domain-tab-active" : "landbd-domain-tab"}
-              >
-                <Icon size={16} />
-                {item.label}
-              </button>
+              <section key={group.category} className="landbd-service-group" aria-label={group.title}>
+                <header className="border-b border-[var(--border-color)] px-5 pb-4 pt-5">
+                  <h3 className="text-[22px] font-bold text-[var(--foreground)]">{group.title}</h3>
+                  <p className="mt-1 text-[16px] leading-7 text-[var(--muted-foreground)]">{group.copy}</p>
+                </header>
+                <ul className="p-2">
+                  {items.map((service) => {
+                    const Icon = SERVICE_ICONS[service.id] ?? FileText;
+                    return (
+                      <li key={service.id}>
+                        <Link href={service.href} className="landbd-service-row group">
+                          <span className="landbd-task-icon landbd-task-icon-sm"><Icon size={21} aria-hidden="true" /></span>
+                          <span className="min-w-0 flex-1">
+                            <strong className="block text-[18px] leading-7 text-[var(--foreground)]">{service.label}</strong>
+                            <span className="block text-[15px] leading-6 text-[var(--muted-foreground)]">{service.summary}</span>
+                          </span>
+                          <ChevronRight size={20} className="shrink-0 text-[var(--muted-foreground)] transition group-hover:translate-x-0.5 group-hover:text-[var(--primary)]" aria-hidden="true" />
+                        </Link>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
             );
           })}
         </div>
 
-        <div className="mt-4 rounded-[16px] border border-[var(--border-color)] bg-[var(--canvas)] p-3 sm:p-5">
-          <div className="flex flex-col gap-2 border-b border-[var(--border-color)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <p className="text-xs font-extrabold uppercase tracking-[.14em] text-[var(--survey-teal)]">{domain.eyebrow}</p>
-              <h3 className="mt-1 text-2xl font-black text-[var(--foreground)]">{domain.label}</h3>
-            </div>
-            <span className="text-xs font-semibold text-[var(--muted-foreground)]">{domain.tools.length}টি প্রধান ওয়ার্কস্পেস</span>
-          </div>
-
-          <div className="mt-4 grid gap-3 md:grid-cols-2">
-            {domain.tools.map((tool) => {
-              const Icon = tool.icon;
-              return (
-                <Link key={tool.href} href={tool.href} className="landbd-tool-card group">
-                  <span className="landbd-tool-icon"><Icon size={19} /></span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <strong className="text-base text-[var(--foreground)]">{tool.title}</strong>
-                      <span className="landbd-status-chip">{tool.meta}</span>
-                    </span>
-                    <span className="mt-1 block text-sm leading-6 text-[var(--muted-foreground)]">{tool.description}</span>
+        <div className="mt-8 grid gap-5 lg:grid-cols-[1.4fr_.6fr]">
+          <section className="landbd-card p-6" aria-labelledby="landbd-steps-title">
+            <h3 id="landbd-steps-title" className="text-[22px] font-bold text-[var(--foreground)]">কীভাবে কাজ করে</h3>
+            <ol className="mt-5 grid gap-4 md:grid-cols-3">
+              {STEPS.map(([n, title, copy]) => (
+                <li key={n} className="flex gap-3">
+                  <span className="landbd-step-dot" aria-hidden="true">{n}</span>
+                  <span>
+                    <strong className="block text-[18px] text-[var(--foreground)]">{title}</strong>
+                    <span className="mt-1 block text-[16px] leading-7 text-[var(--muted-foreground)]">{copy}</span>
                   </span>
-                  <ArrowUpRight size={17} className="shrink-0 text-[var(--muted-foreground)] transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-[var(--primary)]" />
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-
-        <div className="mt-6 grid gap-4 lg:grid-cols-[1.25fr_.75fr]">
-          <div className="landbd-card p-5 sm:p-6">
-            <p className="text-xs font-extrabold uppercase tracking-[.14em] text-[var(--primary)]">CONSISTENT FLOW</p>
-            <div className="mt-4 grid gap-3 sm:grid-cols-3">
-              {[
-                ["১", "তথ্য দিন", "ফর্ম, সার্চ বা ম্যাপ থেকে ইনপুট দিন।"],
-                ["২", "যাচাই করুন", "উৎস, সতর্কতা ও প্রাসঙ্গিক অবস্থা দেখুন।"],
-                ["৩", "পরবর্তী কাজ", "প্রিন্ট, এক্সপোর্ট, সংরক্ষণ বা সংশ্লিষ্ট টুলে যান।"],
-              ].map(([n, title, copy]) => (
-                <div key={n} className="rounded-[14px] border border-[var(--border-color)] bg-white p-4">
-                  <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--brand-green-faint)] text-sm font-black text-[var(--primary)]">{n}</span>
-                  <h4 className="mt-3 font-black text-[var(--foreground)]">{title}</h4>
-                  <p className="mt-1 text-xs leading-5 text-[var(--muted-foreground)]">{copy}</p>
-                </div>
+                </li>
               ))}
-            </div>
-          </div>
+            </ol>
+          </section>
 
-          <div className="landbd-card p-5 sm:p-6">
-            <BookOpen size={20} className="text-[var(--survey-teal)]" />
-            <h3 className="mt-3 text-lg font-black text-[var(--foreground)]">গাইড দরকার?</h3>
-            <p className="mt-2 text-sm leading-6 text-[var(--muted-foreground)]">
-              জটিল ভূমি কাজের আগে গাইড ও সাধারণ প্রশ্ন দেখে নিন।
-            </p>
+          <section className="landbd-card p-6" aria-labelledby="landbd-help-title">
+            <h3 id="landbd-help-title" className="text-[22px] font-bold text-[var(--foreground)]">সাহায্য দরকার?</h3>
+            <p className="mt-2 text-[16px] leading-7 text-[var(--muted-foreground)]">ভূমি বিষয়ক গাইড পড়ুন বা আমাদের সাথে যোগাযোগ করুন।</p>
             <div className="mt-4 grid gap-2">
-              <Link href={FEATURE_ROUTES.blog} className="landbd-compact-link">ব্লগ ও গাইড <ChevronRight size={15} /></Link>
-              <Link href={FEATURE_ROUTES.faq} className="landbd-compact-link">প্রশ্নোত্তর <HelpCircle size={15} /></Link>
-              <Link href={FEATURE_ROUTES.contact} className="landbd-compact-link">যোগাযোগ <Phone size={15} /></Link>
+              <Link href={FEATURE_ROUTES.blog} className="landbd-compact-link"><span className="inline-flex items-center gap-2"><BookOpen size={18} aria-hidden="true" />ভূমি গাইড ও ব্লগ</span><ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link href={FEATURE_ROUTES.faq} className="landbd-compact-link"><span className="inline-flex items-center gap-2"><HelpCircle size={18} aria-hidden="true" />সাধারণ প্রশ্নোত্তর</span><ArrowRight size={17} aria-hidden="true" /></Link>
+              <Link href={FEATURE_ROUTES.contact} className="landbd-compact-link"><span className="inline-flex items-center gap-2"><Phone size={18} aria-hidden="true" />যোগাযোগ</span><ArrowRight size={17} aria-hidden="true" /></Link>
             </div>
-          </div>
+          </section>
         </div>
-
-        <p className="mx-auto mt-8 max-w-3xl text-center text-xs leading-6 text-[var(--muted-foreground)]">
-          {SITE_CONFIG.legalDisclaimer}
-        </p>
       </div>
     </section>
   );

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, FileSearch, Home, MapPinned, Ruler, type LucideIcon } from "lucide-react";
+import { BookOpen, FileSearch, Home, MapPinned, Ruler, type LucideIcon } from "lucide-react";
 import { FEATURE_ROUTES } from "@/src/shared/config/feature-routes";
 import { NAV_SECTIONS, isFeatureRouteActive } from "@/src/shared/config/navigation";
 
@@ -22,8 +22,8 @@ const TABS: readonly Tab[] = [
   { href: "/", label: "হোম", icon: Home, match: p => p === "/" },
   { href: FEATURE_ROUTES.records, label: "রেকর্ড", icon: FileSearch, match: p => sectionMatches("records", p) },
   { href: FEATURE_ROUTES.landMeasurement, label: "হিসাব", icon: Ruler, match: p => sectionMatches("calculations", p) },
-  { href: FEATURE_ROUTES.landMap, label: "মানচিত্র", icon: MapPinned, match: p => sectionMatches("maps", p) },
-  { href: "/explore", label: "সব সেবা", icon: Compass, match: p => p === "/explore" },
+  { href: FEATURE_ROUTES.landMap, label: "ম্যাপ", icon: MapPinned, match: p => sectionMatches("maps", p) },
+  { href: FEATURE_ROUTES.blog, label: "ব্লগ", icon: BookOpen, match: p => isFeatureRouteActive(p, FEATURE_ROUTES.blog) },
 ];
 
 /** Fixed 5-destination native navigation: all other screens open as full pages, never modal sheets. */
@@ -61,7 +61,7 @@ export default function MobileFloatingNav() {
                 ].join(" ")}
               >
                 <Icon size={21} strokeWidth={active ? 2.5 : 2} aria-hidden="true" />
-                <span className="max-w-full truncate text-[10px] font-extrabold leading-4">{tab.label}</span>
+                <span className="max-w-full truncate text-[14px] font-bold leading-5">{tab.label}</span>
               </Link>
             );
           })}

@@ -6,7 +6,7 @@
   "compatibility_flags": [
     "nodejs_compat"
   ],
-  "workers_dev": true,
+  "workers_dev": false,
   "preview_urls": false,
   "assets": {
     "directory": ".open-next/assets",
@@ -21,7 +21,8 @@
   "vars": {
     "NEXTJS_ENV": "production",
     "LANDBD_PLATFORM": "cloudflare-workers",
-    "LANDBD_ENV": "staging",
+    "LANDBD_ENV": "production",
+    "LANDBD_PUBLIC_ACCESS": "true",
     "LAND_EXPORT_STORAGE_PROVIDER": "cloudflare"
   },
   "r2_buckets": [
@@ -53,7 +54,7 @@
       "LANDBD_PLATFORM": "cloudflare-workers",
       "LANDBD_ENV": "preview",
       "LAND_EXPORT_STORAGE_PROVIDER": "cloudflare",
-      "LANDBD_PUBLIC_ACCESS": "false"
+      "LANDBD_PUBLIC_ACCESS": "true"
     },
     "r2_buckets": [
       {

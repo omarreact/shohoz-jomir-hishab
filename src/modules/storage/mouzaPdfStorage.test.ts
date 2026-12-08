@@ -49,3 +49,10 @@ test("fails clearly when the selected R2 binding is absent", async () => {
   jest.mocked(getCloudflareContext).mockReturnValue({ env: {} } as ReturnType<typeof getCloudflareContext>);
   await expect(getMouzaPdfMetadata("synthetic.pdf")).rejects.toThrow("LANDBD_FILES R2 binding is not configured");
 });
+
+test("never imports firebase-admin at module scope (crashes Cloudflare Workers)", () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const source = require("node:fs").readFileSync(require("node:path").join(__dirname, "mouzaPdfStorage.ts"), "utf8") as string;
+  const staticImports = source.split("\n").filter((line) => /^\s*import\b/.test(line));
+  expect(staticImports.filter((line) => /firebase-admin|firebaseAdmin/.test(line))).toEqual([]);
+});

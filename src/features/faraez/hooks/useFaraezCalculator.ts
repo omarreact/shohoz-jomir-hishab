@@ -22,7 +22,7 @@ export const initialFaraezAssets: AssetsInput = {
 };
 
 export const initialFaraezHeirs: HeirsInput = {
-  spouse: 1,
+  spouse: 0,
   sons: 0,
   deadSons: 0,
   daughters: 0,
@@ -198,6 +198,10 @@ export function useFaraezCalculator() {
     setResults([]);
     setErrorMessage("");
     try {
+      if (!Object.values(heirs).some(count => count > 0)) {
+        setErrorMessage("অন্তত একজন উত্তরাধিকারী নির্বাচন করুন।");
+        return;
+      }
       if (religion === "muslim") {
         const validationErrors = validateMuslimFaraezInput(heirs, assets);
         if (validationErrors.length > 0) {
@@ -220,7 +224,12 @@ export function useFaraezCalculator() {
           },
           ruleset: "existing-sunni-project-rules",
         };
-        setResults(toUiResults(calculateFaraez(input), assets));
+        const calculated = calculateFaraez(input);
+        if (!calculated.conservation.exact) {
+          setErrorMessage("সম্পূর্ণ বণ্টন নিশ্চিত করা যায়নি। বিশেষজ্ঞের পরামর্শ নিন।");
+          return;
+        }
+        setResults(toUiResults(calculated, assets));
       } else {
         setResults(calculateHinduDayabhaga(heirs, gender, assets));
       }

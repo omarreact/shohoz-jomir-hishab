@@ -137,7 +137,7 @@ function LoginForm() {
       <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-5 py-5 sm:px-10">
         <Link href={FEATURE_ROUTES.home} className="flex items-center gap-3 text-inherit no-underline">
           <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[var(--brand-gold)] text-[var(--primary-foreground)]"><MapPinned size={23} /></span>
-          <span><strong className="block text-xl tracking-tight">LandBD</strong><span className="block text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">LandBD account</span></span>
+          <span><strong className="block text-xl tracking-tight">LandBD</strong><span className="block text-[14px] text-[var(--muted-foreground)]">ডিজিটাল ভূমি সেবা</span></span>
         </Link>
         <Link href="/" className="inline-flex min-h-11 items-center gap-2 rounded-xl border border-[var(--border-color)] px-3 text-xs font-semibold text-[var(--muted-foreground)] no-underline hover:bg-[var(--card-bg)] sm:px-4 sm:text-sm"><Home size={16} /> ওয়েবসাইটে যান</Link>
       </header>
@@ -145,7 +145,7 @@ function LoginForm() {
       <div className="mx-auto grid w-full max-w-7xl gap-8 px-5 pb-8 pt-4 sm:px-10 sm:pt-10 lg:min-h-[calc(100dvh-160px)] lg:grid-cols-[1.05fr_1fr] lg:items-center lg:gap-16 lg:pb-14">
         <section className="relative overflow-hidden rounded-[2rem] border border-[var(--border-color)] bg-[var(--brand-green-faint)] p-7 sm:p-10 lg:p-12" aria-labelledby="workspace-title">
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-24 h-80 w-80 rounded-full bg-[var(--brand-gold)] opacity-10 blur-3xl" />
-          <span className="relative inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] px-3 py-2 text-[11px] font-bold tracking-wide"><ShieldCheck size={14} className="text-emerald-600" /> SECURE ACCESS</span>
+          <span className="relative inline-flex items-center gap-2 rounded-full border border-[var(--border-color)] bg-[var(--card-bg)] px-3 py-2 text-[15px] font-bold"><ShieldCheck size={16} className="text-emerald-600" /> সুরক্ষিত প্রবেশ</span>
           <h1 id="workspace-title" className="relative mt-7 max-w-sm text-3xl font-extrabold leading-snug tracking-tight sm:text-4xl lg:text-5xl">LandBD ভূমি সেবা,<br /><span className="text-[var(--primary)]">সুরক্ষিত অ্যাকাউন্টে।</span></h1>
           <p className="relative mt-5 max-w-sm text-sm leading-7 text-[var(--muted-foreground)]">ভূমি তথ্য, মানচিত্র ও ব্যক্তিগত সেবা ব্যবহার করুন। অনুমোদিত ব্যবহারকারীরা নিজ নিজ সেবায় নিরাপদে প্রবেশ করতে পারবেন।</p>
           <div className="relative mt-8 hidden space-y-3 sm:block">
@@ -164,7 +164,7 @@ function LoginForm() {
 
         <section className="mx-auto w-full max-w-md py-2 sm:py-6" aria-labelledby="login-title">
           <span className="mb-5 inline-flex h-12 w-12 items-center justify-center rounded-2xl border border-[var(--border-color)] bg-[var(--card-bg)] text-[var(--primary)]"><LockKeyhole size={23} /></span>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--muted-foreground)]">Welcome back</p>
+          <p className="text-[16px] font-bold text-[var(--muted-foreground)]">আবার স্বাগতম</p>
           <h2 id="login-title" className="mt-2 text-3xl font-extrabold tracking-tight">{mode === "login" ? "LandBD লগইন" : "পাসওয়ার্ড রিসেট"}</h2>
           <p className="mt-3 text-sm leading-7 text-[var(--muted-foreground)]">
             {mode === "login"
@@ -254,7 +254,7 @@ function LoginForm() {
           </div>
         </section>
       </div>
-      <footer className="mx-auto max-w-7xl px-5 pb-6 text-center text-[11px] text-[var(--muted-foreground)] sm:px-10">LandBD · ভূমি তথ্য ও ব্যবস্থাপনা</footer>
+      <footer className="mx-auto max-w-7xl px-5 pb-6 text-center text-[14px] text-[var(--muted-foreground)] sm:px-10">ল্যান্ডবিডি · ভূমি তথ্য ও ব্যবস্থাপনা</footer>
     </main>
   );
 }

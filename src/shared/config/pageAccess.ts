@@ -39,8 +39,15 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
   },
   {
     id: "/explore",
-    name: "সব ভূমি সেবা",
-    description: "মোবাইল অ্যাপ-স্টাইল সেবা নির্দেশিকা, বিভাগ ও অনুসন্ধান।",
+    name: "সকল সেবা (পুরনো লিংক)",
+    description: "/all-services-এ রিডাইরেক্ট হওয়া পুরনো সেবা নির্দেশিকা।",
+    category: "মূল",
+    defaultAccess: "public",
+  },
+  {
+    id: "/all-services",
+    name: "সকল সেবা",
+    description: "সাইডবার থেকে হিসাব, খতিয়ান ও মানচিত্র সেবা বেছে নেওয়ার কেন্দ্রীয় পেজ।",
     category: "মূল",
     defaultAccess: "public",
   },
@@ -55,6 +62,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     id: "/dlrms-khatian",
     name: "ডিএলআরএমএস খতিয়ান অনুসন্ধান",
     description: "সরকারি পাবলিক ডিএলআরএমএস ডেটা থেকে খতিয়ান অনুসন্ধান।",
+    category: "খতিয়ান ও রেকর্ড",
+    defaultAccess: "public",
+  },
+  {
+    id: "/plot-profile",
+    name: "জমির প্রোফাইল",
+    description: "ডিএলআরএমএস খতিয়ান ও রাজউক প্লট জ্যামিতি মৌজা + জেএল + দাগ দিয়ে মিলিয়ে এক পেজে দেখায়।",
     category: "খতিয়ান ও রেকর্ড",
     defaultAccess: "public",
   },
@@ -106,6 +120,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     description: "MapLibre অ্যাডভান্সড শেল — সরাসরি URL; প্রাইমারি নেভে নয়।",
     category: "মানচিত্র ও জিআইএস",
     defaultAccess: "public",
+  },
+  {
+    id: "/orthophoto",
+    name: "অর্থোফটো PNG এক্সপোর্ট",
+    description: "অনুমোদিত সরকারি অর্থোফটো টাইল পরীক্ষা ও স্থানাঙ্কসহ PNG তৈরি।",
+    category: "মানচিত্র ও জিআইএস",
+    defaultAccess: "logged_in",
   },
   {
     id: "/rajuk-test",
@@ -193,9 +214,24 @@ const PAGE_ACCESS_LEVEL_SET = new Set<string>(PAGE_ACCESS_LEVELS);
 
 // Sensitive tools require a signed member session even if a stale Firestore
 // page-access override accidentally tries to make their route public.
-const MEMBER_MINIMUM_ROUTES = new Set(["/porcha"]);
+const ACCESS_RANK: Record<PageAccessLevel, number> = {
+  public: 0,
+  logged_in: 1,
+  admin: 2,
+  super_admin: 3,
+  hidden: 4,
+};
+
+const HARD_MINIMUM_ROUTES = new Map<string, PageAccessLevel>([
+  ["/porcha", "logged_in"],
+  ["/rajuk-test", "admin"],
+  ["/ms-test", "super_admin"],
+]);
+
 function enforceMinimumAccess(route: string, level: PageAccessLevel): PageAccessLevel {
-  return MEMBER_MINIMUM_ROUTES.has(route) && level === "public" ? "logged_in" : level;
+  const minimum = HARD_MINIMUM_ROUTES.get(route);
+  if (!minimum) return level;
+  return ACCESS_RANK[level] < ACCESS_RANK[minimum] ? minimum : level;
 }
 
 export function isPageAccessLevel(value: unknown): value is PageAccessLevel {

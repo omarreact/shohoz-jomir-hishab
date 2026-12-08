@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, Search } from "lucide-react";
+import { DEFAULT_SURVEY_LAYER, SURVEY_LAYER_OPTIONS } from "./layerControlPolicy";
 import type { RajukDistrict, RajukMauza, RajukUpazila } from "@/src/types/rajuk-runtime";
 
 export type PlotSearchOptions = {
@@ -17,6 +18,9 @@ type Props = {
   searching: boolean;
   searchPlots: (options?: PlotSearchOptions) => void;
   vectorStatus: string;
+  /** Shared survey layer (RS preselected). When omitted the finder keeps its own state. */
+  surveyLayer?: PlotSearchOptions["kind"];
+  onSurveyLayerChange?: (kind: PlotSearchOptions["kind"]) => void;
 };
 
 async function getOptions<T>(params: URLSearchParams, signal: AbortSignal): Promise<T[]> {
@@ -32,8 +36,13 @@ async function getOptions<T>(params: URLSearchParams, signal: AbortSignal): Prom
  * Location selection is optional so the plain plot-number search still works
  * if the upstream location service is unavailable.
  */
-export default function RajukPlotFinder({ plotNo, setPlotNo, searching, searchPlots, vectorStatus }: Props) {
-  const [kind, setKind] = useState<PlotSearchOptions["kind"]>("all");
+export default function RajukPlotFinder({ plotNo, setPlotNo, searching, searchPlots, vectorStatus, surveyLayer, onSurveyLayerChange }: Props) {
+  const [localKind, setLocalKind] = useState<PlotSearchOptions["kind"]>(DEFAULT_SURVEY_LAYER);
+  const kind = surveyLayer ?? localKind;
+  const setKind = (next: PlotSearchOptions["kind"]) => {
+    setLocalKind(next);
+    onSurveyLayerChange?.(next);
+  };
   const [districts, setDistricts] = useState<RajukDistrict[]>([]);
   const [upazilas, setUpazilas] = useState<RajukUpazila[]>([]);
   const [mouzas, setMouzas] = useState<RajukMauza[]>([]);
@@ -162,7 +171,7 @@ export default function RajukPlotFinder({ plotNo, setPlotNo, searching, searchPl
         <div>
           <label htmlFor="rajuk-search-kind" className="mb-1 block text-base font-bold text-[var(--muted-foreground)]">জরিপ স্তর</label>
           <select id="rajuk-search-kind" className={fieldClass} value={kind} onChange={(event) => handleKindChange(event.target.value as PlotSearchOptions["kind"])}>
-            <option value="rs">RS</option><option value="ms">MS</option><option value="all">RS + MS</option>
+            {SURVEY_LAYER_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
           </select>
         </div>
         <div>

@@ -10,6 +10,7 @@ import {
   withRajukRequestMetrics,
 } from "@/src/services/rajuk/rajukObservability";
 import { logger, withTrace } from "@/src/shared/logger";
+import { isRajukGuid } from "@/src/services/rajuk/rajukGuid";
 import type { RajukPlotFeature, RajukPlotKind } from "@/src/types/rajuk-runtime";
 
 export const dynamic = "force-dynamic";
@@ -150,7 +151,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
 
     if (action === "upazilas") {
       const dGuid = p.get("d_guid");
-      if (!dGuid) return NextResponse.json({ error: "d_guid is required" }, { status: 400 });
+      if (!isRajukGuid(dGuid)) return NextResponse.json({ error: "Valid d_guid is required" }, { status: 400 });
       return NextResponse.json({ features: await getUpazilas(dGuid, ms ? "ms" : "rs") });
     }
 
@@ -162,7 +163,7 @@ async function handleGET(request: NextRequest): Promise<NextResponse> {
 
     if (action === "mouzas") {
       const tGuid = p.get("t_guid");
-      if (!tGuid) return NextResponse.json({ error: "t_guid is required" }, { status: 400 });
+      if (!isRajukGuid(tGuid)) return NextResponse.json({ error: "Valid t_guid is required" }, { status: 400 });
       return NextResponse.json({ features: await getMouzas(tGuid, ms ? "ms" : "rs") });
     }
 

@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { ArrowUpRight, BookOpenText, Compass, Files, MapPinned, ShieldCheck } from "lucide-react";
+import { ArrowUpRight, BookOpenText, Compass, Files, Images, MapPinned, ShieldCheck } from "lucide-react";
 
-export type AtlasPage = "map" | "mouza" | "rajuk";
+export type AtlasPage = "map" | "mouza" | "ortho" | "rajuk";
 
 const NAV = [
-  { id: "map", label: "GIS এটলাস", href: "/geospatial-map", Icon: Compass },
+  { id: "map", label: "জিআইএস ম্যাপ", href: "/geospatial-map", Icon: Compass },
   { id: "mouza", label: "মৌজা ম্যাপ", href: "/mouza-map", Icon: MapPinned },
+  { id: "ortho", label: "অর্থোফটো", href: "/orthophoto", Icon: Images },
   { id: "rajuk", label: "দাগ অনুসন্ধান", href: "/rajuk-test", Icon: Files },
 ] as const;
 
@@ -13,13 +14,13 @@ export default function AtlasWorkspaceHeader({ active, compact = false }: { acti
   return (
     <header className="relative z-[70] w-full border-b border-[#d7d4c9] bg-[#fcfaf5] text-[#193538] shadow-[0_6px_25px_rgba(18,39,41,.07)]">
       <div className={`mx-auto flex min-h-[68px] w-full items-center gap-3 px-3 sm:px-5 ${compact ? "" : "max-w-[1680px]"}`}>
-        <Link href="/" className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-[#d97649]" aria-label="LandBD হোম">
+        <Link href="/" className="group flex shrink-0 items-center gap-2.5 rounded-lg focus-visible:outline-2 focus-visible:outline-[#d97649]" aria-label="ল্যান্ডবিডি হোম">
           <span className="grid h-10 w-10 place-items-center rounded-[13px] bg-[#173b40] text-[#f6cb7d] shadow-[inset_0_0_0_1px_rgba(255,255,255,.12)]">
             <BookOpenText size={21} />
           </span>
           <span className="hidden leading-tight sm:block">
-            <span className="block text-[15px] font-black tracking-[-.04em]">LANDBD<span className="ml-1 text-[#c26d47]">/</span>ATLAS</span>
-            <span className="block text-[10px] font-semibold tracking-[.12em] text-[#637879]">LAND RECORD WORKSPACE</span>
+            <span className="block text-[15px] font-black">ল্যান্ডবিডি<span className="mx-1 text-[#c26d47]">/</span>মানচিত্র</span>
+            <span className="block text-[11px] font-semibold text-[#637879]">জমির নকশা ও রেকর্ড</span>
           </span>
         </Link>
 
