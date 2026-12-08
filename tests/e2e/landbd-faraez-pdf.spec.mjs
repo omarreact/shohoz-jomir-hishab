@@ -59,8 +59,8 @@ test("Faraez result downloads one coherent A4 report with the textual distributi
   const download = await downloadPromise;
 
   expect(download.suggestedFilename()).toMatch(/^LandBD-Faraez-Result-A4-Portrait\.pdf$/);
-  await mkdir("test-results", { recursive: true });
-  const output = "test-results/landbd-faraez-result.pdf";
+  await mkdir("qa-artifacts", { recursive: true });
+  const output = "qa-artifacts/landbd-faraez-result.pdf";
   await download.saveAs(output);
   const stream = await download.createReadStream();
   let bytes = 0;

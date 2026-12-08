@@ -142,7 +142,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: landbd-mouza-khatian-book-pdf
-          path: test-results/landbd-mouza-khatian-book.pdf
+          path: qa-artifacts/landbd-mouza-khatian-book.pdf
           if-no-files-found: error
           retention-days: 7
 
@@ -151,7 +151,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: landbd-faraez-result-pdf
-          path: test-results/landbd-faraez-result.pdf
+          path: qa-artifacts/landbd-faraez-result.pdf
           if-no-files-found: error
           retention-days: 7
 
