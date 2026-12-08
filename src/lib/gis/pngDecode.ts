@@ -15,16 +15,11 @@ function readU32(buf: Buffer, offset: number): number {
   return buf.readUInt32BE(offset);
 }
 
-function paeth(a: number, b: number, c: number): number {
-  const p = a + b - c;
-  const pa = Math.abs(p - a);
-  const pb = Math.abs(p - b);
-  const pc = Math.abs(p - c);
-  if (pa <= pb && pa <= pc) return a;
-  if (pb <= pc) return b;
-  return c;
-}
-
+/**
+ * Reverses PNG scanline filters. Written as one tight loop per filter type (no per-byte
+ * switch / function calls): this runs on every RAJUK tile and on the Esri satellite image,
+ * and on Cloudflare Workers its CPU time decides whether the invocation survives.
+ */
 function unfilter(
   data: Buffer,
   width: number,
@@ -37,34 +32,46 @@ function unfilter(
   for (let y = 0; y < height; y++) {
     const filter = data[inPos++];
     const rowStart = y * stride;
-    const prevStart = (y - 1) * stride;
-    for (let i = 0; i < stride; i++) {
-      const raw = data[inPos++];
-      const left = i >= bpp ? out[rowStart + i - bpp] : 0;
-      const up = y > 0 ? out[prevStart + i] : 0;
-      const upLeft = y > 0 && i >= bpp ? out[prevStart + i - bpp] : 0;
-      let val: number;
-      switch (filter) {
-        case 0:
-          val = raw;
-          break;
-        case 1:
-          val = (raw + left) & 0xff;
-          break;
-        case 2:
-          val = (raw + up) & 0xff;
-          break;
-        case 3:
-          val = (raw + ((left + up) >> 1)) & 0xff;
-          break;
-        case 4:
-          val = (raw + paeth(left, up, upLeft)) & 0xff;
-          break;
-        default:
-          throw new Error(`Unsupported PNG filter ${filter}`);
-      }
-      out[rowStart + i] = val;
+    const prevStart = rowStart - stride;
+    const hasPrev = y > 0;
+    switch (filter) {
+      case 0:
+        for (let i = 0; i < stride; i++) out[rowStart + i] = data[inPos + i];
+        break;
+      case 1:
+        for (let i = 0; i < bpp && i < stride; i++) out[rowStart + i] = data[inPos + i];
+        for (let i = bpp; i < stride; i++) out[rowStart + i] = (data[inPos + i] + out[rowStart + i - bpp]) & 0xff;
+        break;
+      case 2:
+        if (hasPrev) for (let i = 0; i < stride; i++) out[rowStart + i] = (data[inPos + i] + out[prevStart + i]) & 0xff;
+        else for (let i = 0; i < stride; i++) out[rowStart + i] = data[inPos + i];
+        break;
+      case 3:
+        for (let i = 0; i < stride; i++) {
+          const left = i >= bpp ? out[rowStart + i - bpp] : 0;
+          const up = hasPrev ? out[prevStart + i] : 0;
+          out[rowStart + i] = (data[inPos + i] + ((left + up) >> 1)) & 0xff;
+        }
+        break;
+      case 4:
+        for (let i = 0; i < stride; i++) {
+          const a = i >= bpp ? out[rowStart + i - bpp] : 0;
+          const b = hasPrev ? out[prevStart + i] : 0;
+          const c = hasPrev && i >= bpp ? out[prevStart + i - bpp] : 0;
+          const pa = b - c;
+          const pb = a - c;
+          const pc = pa + pb;
+          const apa = pa < 0 ? -pa : pa;
+          const apb = pb < 0 ? -pb : pb;
+          const apc = pc < 0 ? -pc : pc;
+          const pred = apa <= apb && apa <= apc ? a : apb <= apc ? b : c;
+          out[rowStart + i] = (data[inPos + i] + pred) & 0xff;
+        }
+        break;
+      default:
+        throw new Error(`Unsupported PNG filter ${filter}`);
     }
+    inPos += stride;
   }
   return out;
 }
@@ -113,14 +120,11 @@ export function decodePng(buffer: ArrayBuffer | Buffer): DecodedPng {
   const bpp = colorType === 6 ? 4 : colorType === 2 ? 3 : colorType === 4 ? 2 : 1;
   const raw = unfilter(inflated, width, height, bpp);
 
+  if (colorType === 6) return { width, height, rgba: raw };
+
   const rgba = new Uint8Array(width * height * 4);
   for (let i = 0, p = 0; i < width * height; i++) {
-    if (colorType === 6) {
-      rgba[p++] = raw[i * 4];
-      rgba[p++] = raw[i * 4 + 1];
-      rgba[p++] = raw[i * 4 + 2];
-      rgba[p++] = raw[i * 4 + 3];
-    } else if (colorType === 2) {
+    if (colorType === 2) {
       rgba[p++] = raw[i * 3];
       rgba[p++] = raw[i * 3 + 1];
       rgba[p++] = raw[i * 3 + 2];

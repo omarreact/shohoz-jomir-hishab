@@ -11,6 +11,7 @@ import {
   putMouzaPdf,
 } from "@/src/modules/storage/mouzaPdfStorage";
 import { verifyAdminAuth } from "@/src/modules/auth/serverAuth";
+import { buildExportCacheKey, readCachedExport, writeCachedExport } from "@/src/services/rajuk/mouzaExportCache";
 import {
   allowRateLimit,
   releaseDistributedLock,
@@ -231,6 +232,26 @@ async function handle(request: NextRequest, input: unknown): Promise<Response> {
       );
     }
 
+    // Serve repeat PNG exports from the edge cache: a fresh export costs ~1 s of Worker CPU.
+    let cacheKey: string | null = null;
+    const parsedForCache = mouzaExportQuerySchema.safeParse(input);
+    if (parsedForCache.success && parsedForCache.data.format === "png") {
+      const enforced = enforceVisitorExportPolicy(parsedForCache.data, isAdmin);
+      if (!enforced.error) {
+        const d = enforced.data;
+        cacheKey = buildExportCacheKey(new URL(request.url).origin, {
+          mouza: d.mouza,
+          jl: d.jl,
+          format: d.format,
+          layers: d.layers,
+          maxDim: d.maxDim,
+          satellite: d.satellite,
+        });
+        const cachedExport = await readCachedExport(cacheKey);
+        if (cachedExport) return cachedExport;
+      }
+    }
+
     const out = await runExport(input, isAdmin);
     if ("error" in out) {
       const headers: Record<string, string> = { "Cache-Control": "no-store" };
@@ -268,7 +289,10 @@ async function handle(request: NextRequest, input: unknown): Promise<Response> {
       return NextResponse.json({ error: "Mouza export produced no result" }, { status: 502, headers: { "Cache-Control": "no-store" } });
     }
 
-    return attachmentResponse(out.result);
+    const response = attachmentResponse(out.result);
+    response.headers.set("X-LandBD-Cache", "miss");
+    if (cacheKey) await writeCachedExport(cacheKey, response);
+    return response;
   } catch (error) {
     if (isTimeoutError(error)) {
       return NextResponse.json({ error: "Mouza export timed out. Please try again with a smaller output." }, { status: 504, headers: { "Cache-Control": "no-store" } });
