@@ -37,8 +37,13 @@ function shouldSkipNode(node: Node): boolean {
 // React tags every host element it has hydrated (or rendered) with an
 // internal `__reactFiber$…` key. Server HTML inside a Suspense boundary that
 // has not hydrated yet carries no such key; editing it makes React throw #418.
+// Only server HTML present when the enforcer starts can still be awaiting
+// hydration (the stream has finished by then). Nodes added later are either
+// React-created (already owned) or come from non-React widgets such as map
+// popups, which must be localised immediately.
 let deferUntilHydrated: ((node: Node) => void) | null = null;
 let forceLocalize = false;
+let initialPass = false;
 
 function isOwnedByReact(element: Element | null): boolean {
   if (!element) return true;
@@ -50,7 +55,7 @@ function isOwnedByReact(element: Element | null): boolean {
 
 function localizeTextNode(node: Text): void {
   if (shouldSkipNode(node)) return;
-  if (!forceLocalize && !isOwnedByReact(node.parentElement)) {
+  if (initialPass && !forceLocalize && !isOwnedByReact(node.parentElement)) {
     deferUntilHydrated?.(node);
     return;
   }
@@ -64,7 +69,7 @@ function localizeAttributes(element: Element): void {
   if (element.matches(SKIP_SELECTOR) || element.closest("[data-bangla-ignore='true'], [translate='no']")) {
     return;
   }
-  if (!forceLocalize && !isOwnedByReact(element)) {
+  if (initialPass && !forceLocalize && !isOwnedByReact(element)) {
     deferUntilHydrated?.(element);
     return;
   }
@@ -149,7 +154,8 @@ export default function BanglaUiEnforcer() {
     // Editing server-rendered text before every Suspense boundary has hydrated
     // makes React throw hydration error #418, so start only after load + idle.
     const cancel = runAfterHydration(window as unknown as Parameters<typeof runAfterHydration>[0], () => {
-      localizeTree(body);
+      initialPass = true;
+      try { localizeTree(body); } finally { initialPass = false; }
 
       observer = new MutationObserver((mutations) => {
         for (const mutation of mutations) {
