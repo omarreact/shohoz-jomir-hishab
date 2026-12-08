@@ -148,13 +148,17 @@ async function fetchSatelliteBackdrop(
       `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?${params}`,
       { signal: controller.signal, headers: { Accept: "image/png,image/*" }, cache: "no-store" },
     );
-    if (!res.ok) return null;
+    const ct = res.headers.get("content-type") || "";
     const buf = Buffer.from(await res.arrayBuffer());
+    console.log("[mouza-satellite] response", JSON.stringify({ status: res.status, ct, bytes: buf.length, magic: buf.subarray(0, 4).toString("hex"), want: `${width}x${height}`, head: buf[0] !== 0x89 ? buf.subarray(0, 200).toString("utf8") : "" }));
+    if (!res.ok) return null;
     if (buf.length < 100 || buf[0] !== 0x89) return null;
     const decoded = decodePng(buf);
+    console.log("[mouza-satellite] decoded", decoded.rgba.length, width * height * 4);
     if (decoded.rgba.length !== width * height * 4) return null;
     return decoded.rgba;
-  } catch {
+  } catch (e) {
+    console.log("[mouza-satellite] error", e instanceof Error ? `${e.name}: ${e.message}` : String(e));
     return null;
   } finally {
     clearTimeout(timer);
