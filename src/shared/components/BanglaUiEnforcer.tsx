@@ -37,10 +37,10 @@ function shouldSkipNode(node: Node): boolean {
 // React tags every host element it has hydrated (or rendered) with an
 // internal `__reactFiber$…` key. Server HTML inside a Suspense boundary that
 // has not hydrated yet carries no such key; editing it makes React throw #418.
-// Only server HTML present when the enforcer starts can still be awaiting
-// hydration (the stream has finished by then). Nodes added later are either
-// React-created (already owned) or come from non-React widgets such as map
-// popups, which must be localised immediately.
+// Server HTML present when the enforcer starts, and streamed Suspense content
+// revealed later, can still be awaiting hydration; both are deferred until
+// React owns them. Other added nodes are React-created (already owned) or come
+// from non-React widgets such as map popups, which are localised immediately.
 let deferUntilHydrated: ((node: Node) => void) | null = null;
 let forceLocalize = false;
 let initialPass = false;
@@ -69,6 +69,25 @@ function isTextHydrated(node: Text): boolean {
   const parent = node.parentElement;
   if (!parent) return true;
   return parent.childNodes.length === 1 && hasReactKeys(parent);
+}
+
+const SUSPENSE_MARKER = /^(\/?\$[?!~]?|&)$/;
+
+/**
+ * React 19 reveals streamed Suspense content with a script that moves server
+ * HTML in between `<!--$-->` … `<!--/$-->` comment markers, throttled to after
+ * `load`. Such nodes reach the MutationObserver before React hydrates them, so
+ * they must be handled as carefully as the initial server HTML.
+ */
+function isStreamedServerNode(node: Node): boolean {
+  if (node.nodeType === Node.ELEMENT_NODE && hasReactKeys(node)) return false;
+  for (let s = node.previousSibling; s; s = s.previousSibling) {
+    if (s.nodeType === Node.COMMENT_NODE && SUSPENSE_MARKER.test((s as Comment).data)) return true;
+  }
+  for (let s = node.nextSibling; s; s = s.nextSibling) {
+    if (s.nodeType === Node.COMMENT_NODE && SUSPENSE_MARKER.test((s as Comment).data)) return true;
+  }
+  return false;
 }
 
 function localizeTextNode(node: Text): void {
@@ -134,7 +153,15 @@ export default function BanglaUiEnforcer() {
     let pendingHandle: number | null = null;
     const flushPending = () => {
       pendingHandle = null;
-      pending.forEach((node) => { if (node.isConnected) localizeTree(node); });
+      pending.forEach((node) => {
+        if (!node.isConnected) return;
+        if (isStreamedServerNode(node)) {
+          initialPass = true;
+          try { localizeTree(node); } finally { initialPass = false; }
+        } else {
+          localizeTree(node);
+        }
+      });
       pending.clear();
     };
     // Nodes not yet hydrated are retried; after ~10s anything still unowned is
