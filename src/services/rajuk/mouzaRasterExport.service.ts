@@ -65,7 +65,7 @@ const CONCURRENCY = 6;
  * allow 50 external subrequests per invocation; the rest of the budget covers plot queries,
  * RAJUK token lookups, access checks and the single satellite export.
  */
-export const MAX_RAJUK_TILE_FETCHES = 36;
+export const MAX_RAJUK_TILE_FETCHES = 40;
 
 function featureBelongsToMouza(feature: RajukPlotFeature, mauzaName: string): boolean {
   const target = mauzaName.trim().toLowerCase();
