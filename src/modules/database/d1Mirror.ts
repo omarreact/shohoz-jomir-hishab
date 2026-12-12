@@ -32,10 +32,17 @@ export const publicReadFromD1 = (collection: string) =>
 
 /** Collections that hold credentials/private config: never copied into D1. */
 export const MIRROR_EXCLUDED_ROOTS = new Set(["landbdPrivateConfig", "config"]);
+/** Individual documents that hold credentials in otherwise public collections. */
+export const MIRROR_EXCLUDED_PATHS = new Set(["siteSettings/rajuk_api_token"]);
 
 export function isMirrorablePath(path: string): boolean {
   const parts = path.split("/").filter(Boolean);
-  return parts.length >= 2 && parts.length % 2 === 0 && !MIRROR_EXCLUDED_ROOTS.has(parts[0]);
+  return (
+    parts.length >= 2 &&
+    parts.length % 2 === 0 &&
+    !MIRROR_EXCLUDED_ROOTS.has(parts[0]) &&
+    !MIRROR_EXCLUDED_PATHS.has(parts.join("/"))
+  );
 }
 
 export type RestFirestoreDocument = {
@@ -220,6 +227,9 @@ export async function d1QueryRestDocuments(
       .first<{ present: number }>();
     if (!present) return undefined;
     const where: string[] = ["collection = ?1"];
+    for (const excluded of MIRROR_EXCLUDED_PATHS) {
+      if (excluded.startsWith(collection + "/")) where.push("path <> " + JSON.stringify(excluded).replace(/"/g, "'"));
+    }
     const binds: unknown[] = [collection];
     for (const f of filters) {
       if (!/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)*$/.test(f.field)) return undefined;

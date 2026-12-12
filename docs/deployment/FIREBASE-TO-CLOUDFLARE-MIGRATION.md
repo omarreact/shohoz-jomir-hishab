@@ -126,7 +126,7 @@ Workers Firestore-REST CMS path now on main).
 - Schema: `migrations/d1/0001_firestore_mirror.sql` (idempotent; applied via the D1 API).
   `firestore_docs` stores each document's Firestore REST typed `fields` verbatim
   (lossless) plus a decoded `data_json` copy used only for equality queries.
-- Credentials/private config are never mirrored: `landbdPrivateConfig/*`, `config/*`.
+- Credentials/private config are never mirrored: `landbdPrivateConfig/*`, `config/*`, `siteSettings/rajuk_api_token`.
 
 ### Flag: `LANDBD_DB_BACKEND` (Worker secret, read per request)
 | value | behaviour |

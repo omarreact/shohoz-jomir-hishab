@@ -89,7 +89,8 @@ function decodeTyped(v) {
   return undefined;
 }
 const q = (s) => (s == null ? "NULL" : "'" + String(s).replace(/'/g, "''") + "'");
-export function mirrorable(path) { const p = path.split("/"); return p.length >= 2 && p.length % 2 === 0 && !EXCLUDED_ROOTS.has(p[0]); }
+const EXCLUDED_PATHS = new Set(["siteSettings/rajuk_api_token"]); // credential stored in a settings doc
+export function mirrorable(path) { const p = path.split("/"); return p.length >= 2 && p.length % 2 === 0 && !EXCLUDED_ROOTS.has(p[0]) && !EXCLUDED_PATHS.has(path); }
 export function toUpsertSql(doc, syncedAt) {
   const parts = doc.path.split("/");
   const data = Object.fromEntries(Object.entries(doc.fields || {}).map(([k, v]) => [k, decodeTyped(v)]));

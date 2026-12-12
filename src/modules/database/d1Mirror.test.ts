@@ -70,6 +70,8 @@ test("dual mode mirrors writes but never private config", async () => {
   expect(JSON.parse(String(calls[0].binds[4]))).toEqual({ title: "x", n: 3 });
   expect(await mirrorRestDocument({ name: "projects/p/databases/(default)/documents/landbdPrivateConfig/pinpay", fields: {} })).toBe(false);
   expect(isMirrorablePath("config/rajuk_api_token")).toBe(false);
+  expect(isMirrorablePath("siteSettings/rajuk_api_token")).toBe(false);
+  expect(isMirrorablePath("siteSettings/siteName")).toBe(true);
   expect(calls).toHaveLength(1);
 });
 
