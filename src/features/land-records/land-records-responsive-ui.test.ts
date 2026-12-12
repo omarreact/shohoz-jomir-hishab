@@ -8,7 +8,7 @@ describe("LandBD khatian responsive UI", () => {
     const view = source("src/features/land-records/components/SurveyKhatianSearch.tsx");
     expect(view).toContain('role="progressbar"');
     expect(view).toContain('aria-valuenow={completedSteps}');
-    expect(view).toContain('ধাপ {completedSteps}/5');
+    expect(view).toContain('ধাপ {toBanglaDigits(completedSteps)}/৫');
     expect(view).toContain('aria-label="আগের পৃষ্ঠা"');
     expect(view).toContain('aria-label="পরের পৃষ্ঠা"');
     expect(view).toContain('sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5');

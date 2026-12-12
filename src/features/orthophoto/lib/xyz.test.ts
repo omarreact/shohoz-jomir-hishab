@@ -1,8 +1,9 @@
 import { tileRange, referencing } from "./xyz";
 describe("orthophoto XYZ",()=>{
-  it("maps the world at zoom 15 and rejects invalid bounds",()=>{
+  it("rejects invalid bounds and zooms outside 10–22",()=>{
     expect(()=>tileRange({west:90,south:24,east:89,north:25},22)).toThrow();
     expect(()=>tileRange({west:90,south:24,east:91,north:25},23)).toThrow();
+    expect(()=>tileRange({west:90,south:24,east:91,north:25},9)).toThrow();
   });
   it("computes coordinate metadata and pixel center for one tile",()=>{
     const r=tileRange({west:0.001,south:0.001,east:0.002,north:0.002},15);

@@ -1,10 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { collections, isFirebaseAdminReady } from "@/src/modules/database/firebaseAdmin";
+import { readDocument } from "@/src/modules/database/serverRead";
 
 export const metadata: Metadata = {
   title: "ডকুমেন্ট যাচাই | LandBD",
-  description: "LandBD-তে তৈরি খতিয়ান ভিউ বা তথ্যভিত্তিক রিপোর্টের generation record যাচাই করুন।",
+  description: "LandBD-তে তৈরি খতিয়ান ভিউ বা তথ্যভিত্তিক রিপোর্টের তৈরির রেকর্ড যাচাই করুন।",
 };
 
 export const dynamic = "force-dynamic";
@@ -23,21 +23,27 @@ export default async function ReportVerificationPage({
   params: Promise<{ reportId: string }>;
 }) {
   const { reportId: rawReportId } = await params;
-  const reportId = decodeURIComponent(rawReportId).trim().toUpperCase();
+  let decoded = rawReportId;
+  try {
+    decoded = decodeURIComponent(rawReportId);
+  } catch {
+    /* malformed escape: validate the raw value instead of crashing */
+  }
+  const reportId = decoded.trim().toUpperCase().slice(0, 64);
 
   let record: Record<string, unknown> | null = null;
   let serviceError = false;
 
-  if (REPORT_ID.test(reportId) && isFirebaseAdminReady()) {
+  const validFormat = REPORT_ID.test(reportId);
+  if (validFormat) {
     try {
-      const snapshot = await collections.reportVerifications.doc(reportId).get();
-      if (snapshot.exists) record = snapshot.data() ?? null;
+      const read = await readDocument("reportVerifications", reportId);
+      if (read.status === "unavailable") serviceError = true;
+      record = read.data;
     } catch (error) {
-      console.error("[report-verification] lookup failed", error);
+      console.error("[report-verification] lookup failed", error instanceof Error ? error.message : "unknown");
       serviceError = true;
     }
-  } else if (!isFirebaseAdminReady()) {
-    serviceError = true;
   }
 
   const found = Boolean(record);
@@ -50,9 +56,9 @@ export default async function ReportVerificationPage({
         ["উপজেলা / সার্কেল", value(record, "upazila")],
         ["সার্ভে", value(record, "survey")],
         ["মৌজা", value(record, "mouza")],
-        ["JL নং", value(record, "jlNumber")],
-        ["রেকর্ড ID", value(record, "recordId")],
-        ["এন্ট্রি ID", value(record, "khatianEntryId")],
+        ["জেএল নং", value(record, "jlNumber")],
+        ["রেকর্ড আইডি", value(record, "recordId")],
+        ["এন্ট্রি আইডি", value(record, "khatianEntryId")],
         ["মোট জমি", value(record, "totalLand")],
         ["তৈরির সময়", value(record, "generatedAt")],
       ]
@@ -61,19 +67,19 @@ export default async function ReportVerificationPage({
         ["উপজেলা", value(record, "upazila")],
         ["সার্ভে", value(record, "survey")],
         ["মৌজা", value(record, "mouza")],
-        ["JL নং", value(record, "jlNumber")],
+        ["জেএল নং", value(record, "jlNumber")],
         ["মোট খতিয়ান", value(record, "totalKhatians")],
         ["তৈরির সময়", value(record, "generatedAt")],
-        ["ডেটা উৎস", "DLRMS public records"],
+        ["তথ্যের উৎস", "ডিএলআরএমএস পাবলিক রেকর্ড"],
       ];
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="border-b border-slate-200 bg-slate-50 px-5 py-5 sm:px-7">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#006a4e]">LandBD</p>
+          <p className="text-sm font-bold text-[#006a4e]">ল্যান্ডবিডি · ডকুমেন্ট যাচাই</p>
           <h1 className="mt-1 text-2xl font-bold text-slate-950">{isKhatianView ? "খতিয়ান যাচাই" : "রিপোর্ট যাচাই"}</h1>
-          <p className="mt-2 break-all font-mono text-sm text-slate-600">{reportId}</p>
+          <p className="mt-2 break-all font-mono text-sm text-slate-600" data-bangla-ignore="true" translate="no">{reportId}</p>
         </div>
 
         <div className="p-5 sm:p-7">
@@ -84,9 +90,9 @@ export default async function ReportVerificationPage({
           ) : found ? (
             <>
               <div className="rounded-xl border border-emerald-300 bg-emerald-50 p-4 text-emerald-950">
-                <p className="text-base font-bold">✓ LandBD-তে এই Report ID-এর generation record পাওয়া গেছে।</p>
+                <p className="text-base font-bold">✓ এই রিপোর্ট আইডি ল্যান্ডবিডি থেকেই তৈরি হয়েছে — রেকর্ড পাওয়া গেছে।</p>
                 <p className="mt-1 text-sm leading-6">
-                  এই যাচাই শুধুমাত্র LandBD কর্তৃক {isKhatianView ? "এই খতিয়ান ভিউটি" : "রিপোর্টটি"} তৈরি হওয়ার রেকর্ড নিশ্চিত করে; এটি সরকারি প্রত্যয়ন নয়।
+                  এই যাচাই শুধু ল্যান্ডবিডি কর্তৃক {isKhatianView ? "এই খতিয়ান ভিউটি" : "রিপোর্টটি"} তৈরি হওয়ার রেকর্ড নিশ্চিত করে; এটি সরকারি প্রত্যয়ন নয়।
                 </p>
               </div>
 
@@ -100,20 +106,22 @@ export default async function ReportVerificationPage({
               </dl>
 
               <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs leading-6 text-slate-600">
-                <p><strong>Payload fingerprint:</strong> <span className="break-all font-mono">{value(record, "payloadHash")}</span></p>
+                <p><strong>তথ্যের ফিঙ্গারপ্রিন্ট:</strong> <span className="break-all font-mono">{value(record, "payloadHash")}</span></p>
                 {isKhatianView ? (
                   <>
                     <p className="mt-1">মালিক সংখ্যা: {Array.isArray(record?.owners) ? record.owners.length : 0}</p>
                     <p className="mt-1">দাগ সংখ্যা: {Array.isArray(record?.dags) ? record.dags.length : 0}</p>
                   </>
                 ) : (
-                  <p className="mt-1">হাল/সাবেক mapping: {value(record, "halSabekMapped")} / {value(record, "halSabekRequested")}</p>
+                  <p className="mt-1">হাল/সাবেক মিল: {value(record, "halSabekMapped")} / {value(record, "halSabekRequested")}</p>
                 )}
               </div>
             </>
           ) : (
-            <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-950">
-              এই Report ID-এর কোনো LandBD generation record পাওয়া যায়নি। IDটি সঠিক কিনা যাচাই করুন।
+            <div role="alert" className="rounded-xl border border-red-300 bg-red-50 p-4 text-sm leading-6 text-red-950">
+              {validFormat
+                ? "এই রিপোর্ট আইডি দিয়ে ল্যান্ডবিডিতে তৈরি কোনো রিপোর্ট পাওয়া যায়নি। আইডিটি সঠিক কিনা যাচাই করুন।"
+                : <>রিপোর্ট আইডিটি সঠিক নয়। পিডিএফের QR কোড বা ছাপা আইডি (যেমন <span data-bangla-ignore="true" translate="no">LANDBD-XXXXXXXX</span>) আবার মিলিয়ে দেখুন।</>}
             </div>
           )}
 

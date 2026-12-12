@@ -9,6 +9,7 @@ import {
   isServiceId,
   type ServiceId,
 } from "@/src/lib/services-registry";
+import { paymentsEnforced } from "@/src/lib/payments-mode";
 
 type Entitlement = {
   uid?: unknown;
@@ -54,6 +55,8 @@ export async function accessFor(serviceId:ServiceId,uid?:string){
  const common={serviceId,paid:service.paid,enabled:service.enabled,priceBdt:servicePrice(service)};
  if(!service.enabled)return {...common,allowed:false,requiresLogin:false};
  if(!service.paid)return {...common,allowed:true,requiresLogin:false};
+ // No live payment gateway: serve paid services free instead of an unpassable paywall.
+ if(!(await paymentsEnforced()))return {...common,paid:false,priceBdt:0,allowed:true,requiresLogin:false,freeWhilePaymentsOff:true};
  if(!uid)return {...common,allowed:false,requiresLogin:true};
 
  if(process.env.LANDBD_PLATFORM==="cloudflare-workers"){

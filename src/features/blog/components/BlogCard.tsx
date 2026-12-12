@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { BookOpen, Clock, User } from "lucide-react";
-import { optimizeCloudinaryUrl } from "@/src/shared/utils";
+import BlogCoverImage from "@/src/features/blog/components/BlogCoverImage";
 import { toPlainText } from "@/src/features/blog/sanitizeBlogText";
 
 export interface BlogPost {
@@ -36,9 +36,10 @@ export default function BlogCard({ post, featured = false }: BlogCardProps) {
           <div className="absolute inset-0 flex items-center justify-center bg-[linear-gradient(135deg,var(--brand-green-faint),var(--paddy-gold-soft))] text-[var(--primary)]" aria-hidden="true">
             <BookOpen size={44} strokeWidth={1.5} className="opacity-60" />
           </div>
-          <div
-            className="relative h-full w-full bg-cover bg-center transition-transform duration-500 group-hover:scale-[1.03]"
-            style={{ backgroundImage: `url(${optimizeCloudinaryUrl(post.coverImage, 600)})` }}
+          <BlogCoverImage
+            src={post.coverImage}
+            alt=""
+            className="relative h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
           <div className="absolute left-3 top-3 sm:left-4 sm:top-4">
             <span className="rounded-full bg-[var(--brand-gold)] px-3 py-1 text-[14px] font-bold text-[var(--primary-foreground)] shadow-sm">

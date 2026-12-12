@@ -1,5 +1,6 @@
 import "server-only";
 import type { Metadata } from "next";
+import { cache } from "react";
 export const CMS_SLUGS=["about","privacy","terms","faq","api-docs","homepage","navigation","footer","notice"] as const;
 export type CmsSlug=(typeof CMS_SLUGS)[number];
 export type CmsSection={heading:string;body:string};
@@ -27,33 +28,48 @@ export function isCmsSlug(value:unknown):value is CmsSlug{
  return typeof value==="string"&&CMS_SLUGS.some(s=>s===value);
 }
 export function defaultCmsPage(slug:CmsSlug):CmsPage{return {slug,...CONTENT[slug],revision:0,updatedAt:null};}
-export async function getCmsPage(slug:CmsSlug):Promise<CmsPage>{
- const fallback=defaultCmsPage(slug);
- // Cloudflare Workers must never evaluate Firebase Admin's Firestore
- // runtime: it requires dynamic code generation disallowed in Workers.
- // Keep public CMS defaults available and avoid granting admin access.
- if(process.env.LANDBD_PLATFORM==="cloudflare-workers"){
-  if(process.env.LANDBD_ENV==="preview" && process.env.LANDBD_CMS_SOURCE==="google-sheets" && slug==="about"){
-   const {getGoogleSheetsCmsPage}=await import("@/src/modules/database/googleSheetsCms");
-   const page=await getGoogleSheetsCmsPage(slug);
-   if(!page)throw new Error("Google Sheets CMS pilot page missing");
-   return page;
-  }
-  return fallback;
- }
- const {db,isFirebaseAdminReady}=await import("@/src/modules/database/firebaseAdmin");
- if(!isFirebaseAdminReady())return fallback;
- const snap=await db.collection("landbdCmsPages").doc(slug).get();
- if(!snap.exists)return fallback;
- const d=snap.data()??{};
- return {slug,revision:typeof d.revision==="number"&&Number.isSafeInteger(d.revision)&&d.revision>=0?d.revision:0,title:typeof d.title==="string"?d.title:fallback.title,
+function normalizeCmsDoc(slug:CmsSlug,d:Record<string,unknown>,fallback:CmsPage):CmsPage{
+ return {slug,revision:typeof d.revision==="number"&&Number.isSafeInteger(d.revision)&&d.revision>=0?d.revision:0,title:typeof d.title==="string"&&d.title.trim()?d.title:fallback.title,
  description:typeof d.description==="string"?d.description:fallback.description,
- sections:Array.isArray(d.sections)?d.sections.filter((v:unknown)=>!!v&&typeof v==="object"&&typeof (v as CmsSection).heading==="string"&&typeof (v as CmsSection).body==="string").slice(0,40):fallback.sections,
+ sections:Array.isArray(d.sections)?d.sections.filter((v:unknown)=>!!v&&typeof v==="object"&&typeof (v as CmsSection).heading==="string"&&typeof (v as CmsSection).body==="string").slice(0,40).map((v:CmsSection)=>({heading:v.heading,body:v.body})):fallback.sections,
  published:typeof d.published==="boolean"?d.published:fallback.published,
  seoTitle:typeof d.seoTitle==="string"?d.seoTitle:fallback.seoTitle,
  seoDescription:typeof d.seoDescription==="string"?d.seoDescription:fallback.seoDescription,
  updatedAt:typeof d.updatedAt==="string"?d.updatedAt:null};
 }
+export {normalizeCmsDoc as _normalizeCmsDocForTests};
+async function readCmsDoc(slug:CmsSlug):Promise<Record<string,unknown>|null>{
+ // Cloudflare Workers cannot run the Firebase Admin Firestore SDK (dynamic
+ // code generation is disallowed); read the same document over Firestore REST.
+ if(process.env.LANDBD_PLATFORM==="cloudflare-workers"){
+  const {adminGetFirestoreDocument,hasFirebaseRestAdminCredentials,stripFirestoreMetadata}=await import("@/src/modules/database/firebaseRest");
+  if(!hasFirebaseRestAdminCredentials())return null;
+  const doc=await adminGetFirestoreDocument("landbdCmsPages/"+slug);
+  return doc?stripFirestoreMetadata(doc as Record<string,unknown>):null;
+ }
+ const {db,isFirebaseAdminReady}=await import("@/src/modules/database/firebaseAdmin");
+ if(!isFirebaseAdminReady())return null;
+ const snap=await db.collection("landbdCmsPages").doc(slug).get();
+ return snap.exists?(snap.data()??{}):null;
+}
+/** Admin-edited CMS page, or the built-in default text when none is stored or the store is unreachable. */
+const CMS_TTL_MS=60_000;
+const cmsMemo=new Map<CmsSlug,{at:number;page:CmsPage}>();
+export function invalidateCmsCache(slug?:CmsSlug){if(slug)cmsMemo.delete(slug);else cmsMemo.clear();}
+export const getCmsPage=cache(async function getCmsPage(slug:CmsSlug):Promise<CmsPage>{
+ const hit=cmsMemo.get(slug);
+ if(hit&&Date.now()-hit.at<CMS_TTL_MS)return hit.page;
+ const fallback=defaultCmsPage(slug);
+ try{
+  const d=await readCmsDoc(slug);
+  const page=d?normalizeCmsDoc(slug,d,fallback):fallback;
+  cmsMemo.set(slug,{at:Date.now(),page});
+  return page;
+ }catch(error){
+  console.warn("[LandBD CMS] using default content for",slug,error instanceof Error?error.message:"unknown");
+  return hit?.page??fallback;
+ }
+});
 export async function getAllCmsPages():Promise<CmsPage[]>{
  return Promise.all(CMS_SLUGS.map(getCmsPage));
 }
@@ -63,5 +79,6 @@ export async function cmsMetadata(slug:CmsSlug):Promise<Metadata>{
  alternates:{canonical:slug==="homepage"?"/":"/"+slug},
  openGraph:{title:d.seoTitle||d.title,description:d.seoDescription||d.description,locale:"bn_BD",siteName:"LandBD",type:"website"},
  twitter:{card:"summary_large_image",title:d.seoTitle||d.title,description:d.seoDescription||d.description},
- robots:d.published?{index:true,follow:true}:{index:false,follow:false}};
+ // Published pages inherit the site-wide indexing policy from the root layout.
+ ...(d.published?{}:{robots:{index:false,follow:false}})};
 }

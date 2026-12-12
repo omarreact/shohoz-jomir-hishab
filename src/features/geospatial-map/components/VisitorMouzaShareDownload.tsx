@@ -20,7 +20,9 @@ type SurveyKind = "rs" | "ms";
 
 const CLIENT_TIMEOUT_MS = 240_000;
 const PREVIEW_MAX_DIM = 2048;
-const DOWNLOAD_MAX_DIM = 6144;
+// The export is capped by the Workers subrequest budget (zoom 17 for large mouzas), so asking for more
+// pixels only adds CPU time and risks Cloudflare Error 1102; request the same size as the preview.
+const DOWNLOAD_MAX_DIM = 2048;
 const PDF_MAX_DIM = 4096;
 
 function blobToDataUrl(blob: Blob): Promise<string> {
@@ -57,6 +59,8 @@ export default function VisitorMouzaShareDownload() {
   const [pdfing, setPdfing] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [previewUrl, setPreviewUrl] = useState("");
+  const [satelliteMissing, setSatelliteMissing] = useState(false);
+  const [tilesMissing, setTilesMissing] = useState(false);
   const [error, setError] = useState("");
   const [coverageNote, setCoverageNote] = useState("");
 
@@ -229,6 +233,9 @@ export default function VisitorMouzaShareDownload() {
         if (res.status === 504) throw new Error("ম্যাপ তৈরি করতে বেশি সময় লেগেছে। আবার চেষ্টা করুন।");
         throw new Error(body.error || "ম্যাপ তৈরি ব্যর্থ (" + res.status + ")");
       }
+      const satellite = res.headers.get("X-LandBD-Satellite");
+      setSatelliteMissing(satellite === "unavailable");
+      setTilesMissing(Number(res.headers.get("X-LandBD-Tiles-Blocked") || "0") > 0);
       return await res.blob();
     } catch (cause) {
       if (cause instanceof DOMException && cause.name === "AbortError") {
@@ -321,7 +328,7 @@ export default function VisitorMouzaShareDownload() {
         <div>
           <h2 className="text-xl font-black text-[#1f3e42]">মৌজা ম্যাপ ব্রাউজ → প্রিভিউ → PDF</h2>
           <p className="mt-1 text-xs leading-5 text-[#6d807b]">
-            বিভাগ → জেলা → উপজেলা → সার্ভে → ম্যাপ তালিকা নির্বাচন করুন। Existing GIS workspace অপরিবর্তিত আছে।
+            বিভাগ → জেলা → উপজেলা → সার্ভে → ম্যাপ তালিকা ধাপে ধাপে বেছে নিন, তারপর প্রিভিউ দেখে PDF বা PNG নামান।
           </p>
         </div>
       </div>
@@ -336,7 +343,7 @@ export default function VisitorMouzaShareDownload() {
                 <option value="">{loadingDivisions ? "বিভাগ লোড হচ্ছে…" : "বিভাগ নির্বাচন করুন"}</option>
                 {divisions.map((division) => (
                   <option key={division.code} value={division.code}>
-                    {division.name}{division.supported ? " · GIS coverage" : " · source pending"}
+                    {division.name}{division.supported ? " · জিআইএস তথ্য আছে" : " · তথ্য শীঘ্রই"}
                   </option>
                 ))}
               </select>
@@ -396,7 +403,7 @@ export default function VisitorMouzaShareDownload() {
           ) : null}
 
           <div className="mt-5 rounded-2xl border border-[#e0e7dd] bg-[#f3f7f1] p-4">
-            <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#507b72]">LIVE SELECTION</p>
+            <p className="text-[10px] font-black uppercase tracking-[.16em] text-[#507b72]">বর্তমান নির্বাচন</p>
             <p className="mt-1 text-sm font-black text-[#274447]">{selectionLabel}</p>
             <p className="mt-2 text-xs leading-5 text-[#6b7e78]">
               {selectedDivision?.name || "—"} · {selectedDistrict?.m_district || "—"} · {selectedUpazila?.upazila_ps || "—"} · {surveyKind.toUpperCase()}
@@ -432,7 +439,7 @@ export default function VisitorMouzaShareDownload() {
           </a>
 
           <p className="mt-3 text-[11px] leading-5 text-[#73827d]">
-            LandBD PDF হলো selected GIS preview-এর generated A4 copy—সরকারি প্রত্যয়িত মৌজা নকশা নয়। Authorized national source পাওয়া না পর্যন্ত unsupported division-এ data fabricate করা হবে না।
+            LandBD PDF হলো নির্বাচিত GIS প্রিভিউয়ের একটি A4 কপি, সরকারি প্রত্যয়িত মৌজা নকশা নয়। অনুমোদিত সরকারি উৎস না পাওয়া পর্যন্ত অন্য বিভাগের জন্য কোনো ডেটা বানানো হবে না।
           </p>
         </div>
 
@@ -453,6 +460,16 @@ export default function VisitorMouzaShareDownload() {
             </div>
           )}
         </div>
+        {previewUrl && satelliteMissing ? (
+          <p role="status" className="mt-3 rounded-xl border border-[#ead9b8] bg-[#fbf5e8] px-3 py-2 text-xs leading-5 text-[#7a5a22]">
+            স্যাটেলাইট ছবি এই মুহূর্তে পাওয়া যায়নি, তাই শুধু দাগের সীমানা দেখানো হচ্ছে। কিছুক্ষণ পর আবার প্রিভিউ দেখুন।
+          </p>
+        ) : null}
+        {previewUrl && tilesMissing ? (
+          <p role="status" className="mt-3 rounded-xl border border-[#ead9b8] bg-[#fbf5e8] px-3 py-2 text-xs leading-5 text-[#7a5a22]">
+            কিছু দাগের সীমানা এই মুহূর্তে আনা যায়নি, তাই ম্যাপের কিছু অংশ ফাঁকা থাকতে পারে। কিছুক্ষণ পর আবার চেষ্টা করুন।
+          </p>
+        ) : null}
       </div>
     </section>
   );

@@ -1,6 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { getSearchIndexingEnabled } from "@/src/modules/search/server/searchIndexingPolicy";
-import localFont from "next/font/local";
 
 import "./globals.css";
 import "./landbd-theme.css";
@@ -15,13 +13,6 @@ import { Analytics } from "@vercel/analytics/next";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { ThemeProvider } from "@/src/shared/providers/ThemeProvider";
 import { SITE_CONFIG } from "@/src/shared/config";
-
-/** Local Bengali face: removes build-time Google Font network dependency. */
-const nikosh = localFont({
-  src: "./public/fonts/Nikosh.ttf",
-  variable: "--font-nikosh",
-  display: "swap",
-});
 
 const siteUrl = new URL("https://landbd.pincodeit.com");
 const socialImage = "/brand/og-default.svg";
@@ -89,15 +80,14 @@ const baseMetadata: Metadata = {
   },
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  const enabled = await getSearchIndexingEnabled();
-  return {
-    ...baseMetadata,
-    robots: enabled
-      ? { index: true, follow: true }
-      : { index: false, follow: false, noarchive: true, googleBot: { index: false, follow: false, noarchive: true } },
-  };
-}
+// Robots policy is enforced at request time by the proxy's X-Robots-Tag
+// header (see searchIndexingPolicy). Statically prerendered pages would bake
+// a build-time noindex into their HTML, so the meta tag stays permissive and
+// private, unpublished and not-found pages add their own noindex.
+export const metadata: Metadata = {
+  ...baseMetadata,
+  robots: { index: true, follow: true },
+};
 
 export default function RootLayout({
   children,
@@ -107,7 +97,6 @@ export default function RootLayout({
       lang="bn"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={nikosh.variable}
     >
       <head>
         <link rel="preconnect" href="https://fonts.maateen.me" crossOrigin="anonymous" />

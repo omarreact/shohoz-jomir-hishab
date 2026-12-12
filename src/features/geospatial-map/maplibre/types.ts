@@ -4,8 +4,22 @@ import type {
   RasterSourceSpecification,
   SourceSpecification,
 } from "maplibre-gl";
+import {
+  DEFAULT_WAYBACK_RELEASE,
+  WAYBACK_MAX_NATIVE_ZOOM,
+  waybackAttribution,
+  waybackTileUrl,
+  WAYBACK_TILE_SIZE,
+  type WaybackRelease,
+} from "../wayback/waybackReleases";
 
-export type BasemapKey = "osm" | "light" | "satellite" | "sentinel2016" | "satellite2003" | "satellite2010" | "satellite2020" | "satellite2025";
+import {
+  OSM_MAX_NATIVE_ZOOM,
+  WORLD_IMAGERY_ATTRIBUTION,
+  WORLD_IMAGERY_MAX_NATIVE_ZOOM,
+  WORLD_IMAGERY_TILE_URL,
+} from "./basemapZoom";
+export type BasemapKey = "osm" | "light" | "satellite" | "sentinel2016" | "wayback";
 export type MapRasterKey = "dap" | "rs" | "ms" | "flood" | "boundary" | "transport";
 export type VectorKey = "rsBoundary" | "msBoundary" | "selectedPlot" | "location" | "accuracy" | "rsPlotLabels" | "msPlotLabels";
 
@@ -17,10 +31,7 @@ export const RASTER_SOURCES = {
   basemapLight: "basemap-light",
   basemapSatellite: "basemap-satellite",
   basemapSentinel2016: "basemap-sentinel-2016",
-  basemapSatellite2003: "basemap-satellite-2003",
-  basemapSatellite2010: "basemap-satellite-2010",
-  basemapSatellite2020: "basemap-satellite-2020",
-  basemapSatellite2025: "basemap-satellite-2025",
+  basemapWayback: "basemap-wayback",
   dap: "raster-dap",
   rs: "raster-rs",
   ms: "raster-ms",
@@ -42,10 +53,7 @@ export const RASTER_LAYERS = {
   basemapLight: "basemap-light-layer",
   basemapSatellite: "basemap-satellite-layer",
   basemapSentinel2016: "basemap-sentinel-2016-layer",
-  basemapSatellite2003: "basemap-satellite-2003-layer",
-  basemapSatellite2010: "basemap-satellite-2010-layer",
-  basemapSatellite2020: "basemap-satellite-2020-layer",
-  basemapSatellite2025: "basemap-satellite-2025-layer",
+  basemapWayback: "basemap-wayback-layer",
   dap: "raster-dap-layer",
   rs: "raster-rs-layer",
   ms: "raster-ms-layer",
@@ -60,10 +68,7 @@ export const BASEMAP_SOURCE_IDS: Record<BasemapKey, string> = {
   light: RASTER_SOURCES.basemapLight,
   satellite: RASTER_SOURCES.basemapSatellite,
   sentinel2016: RASTER_SOURCES.basemapSentinel2016,
-  satellite2003: RASTER_SOURCES.basemapSatellite2003,
-  satellite2010: RASTER_SOURCES.basemapSatellite2010,
-  satellite2020: RASTER_SOURCES.basemapSatellite2020,
-  satellite2025: RASTER_SOURCES.basemapSatellite2025,
+  wayback: RASTER_SOURCES.basemapWayback,
 };
 
 export const BASEMAP_LAYER_IDS: Record<BasemapKey, string> = {
@@ -71,18 +76,18 @@ export const BASEMAP_LAYER_IDS: Record<BasemapKey, string> = {
   light: RASTER_LAYERS.basemapLight,
   satellite: RASTER_LAYERS.basemapSatellite,
   sentinel2016: RASTER_LAYERS.basemapSentinel2016,
-  satellite2003: RASTER_LAYERS.basemapSatellite2003,
-  satellite2010: RASTER_LAYERS.basemapSatellite2010,
-  satellite2020: RASTER_LAYERS.basemapSatellite2020,
-  satellite2025: RASTER_LAYERS.basemapSatellite2025,
+  wayback: RASTER_LAYERS.basemapWayback,
 };
 
 export const VECTOR_LAYERS = {
   rsBoundaryFill: "vector-rs-boundary-fill",
+  rsBoundaryCasing: "vector-rs-boundary-casing",
   rsBoundaryLine: "vector-rs-boundary-line",
+  msBoundaryCasing: "vector-ms-boundary-casing",
   msBoundaryFill: "vector-ms-boundary-fill",
   msBoundaryLine: "vector-ms-boundary-line",
   selectedPlotFill: "vector-selected-plot-fill",
+  selectedPlotCasing: "vector-selected-plot-casing",
   selectedPlotLine: "vector-selected-plot-line",
   locationPoint: "vector-location-point",
   rsPlotLabels: "vector-rs-plot-labels",
@@ -121,12 +126,33 @@ export const RAJUK_START_ZOOM = 12;
 
 export const HISTORIC_2003_CENTER: LngLatTuple = [90.48911986, 23.82810618];
 export const HISTORIC_2003_ZOOM = 14;
-export const MIN_ZOOM_FOR_VECTOR = 14;
+/**
+ * Dag boundaries are drawn as vectors only from this zoom. Below it the RAJUK
+ * raster tiles show survey lines; above it a viewport holds few enough plots
+ * for the vector query to return every one of them.
+ */
+export const MIN_ZOOM_FOR_VECTOR = 16;
+/** Max plots per viewport request (server cap is 800). Truncated sets are not drawn. */
+export const VECTOR_PLOT_LIMIT = 800;
 export const GIS_REQUEST_TIMEOUT_MS = 15_000;
 export const GIS_TIMEOUT_MESSAGE = "নেটওয়ার্ক ধীরগতির কারণে অনুরোধ বাতিল হয়েছে";
 
 const transparentTile =
   "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+
+/** Esri Wayback raster source for one release (swapped in place via setTiles when the date changes). */
+export function waybackSourceDefinition(
+  release: WaybackRelease,
+  maxzoom: number = WAYBACK_MAX_NATIVE_ZOOM,
+): RasterSourceSpecification {
+  return {
+    type: "raster",
+    tiles: [waybackTileUrl(release)],
+    tileSize: WAYBACK_TILE_SIZE,
+    attribution: waybackAttribution(release),
+    maxzoom,
+  };
+}
 
 export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecification> = {
   osm: {
@@ -138,7 +164,7 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
     ],
     tileSize: 256,
     attribution: "© OpenStreetMap contributors",
-    maxzoom: 21,
+    maxzoom: OSM_MAX_NATIVE_ZOOM,
   },
   light: {
     type: "raster",
@@ -153,12 +179,10 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
   },
   satellite: {
     type: "raster",
-    tiles: [
-      "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-    ],
+    tiles: [WORLD_IMAGERY_TILE_URL],
     tileSize: 256,
-    attribution: "© Esri",
-    maxzoom: 21,
+    attribution: WORLD_IMAGERY_ATTRIBUTION,
+    maxzoom: WORLD_IMAGERY_MAX_NATIVE_ZOOM,
   },
   sentinel2016: {
     type: "raster",
@@ -170,46 +194,7 @@ export const BASEMAP_SOURCE_DEFINITIONS: Record<BasemapKey, RasterSourceSpecific
     // CC BY 4.0; the later EOxCloudless free vintages are non-commercial only.
     maxzoom: 13,
   },
-  satellite2003: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2003-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2003-01-17",
-    maxzoom: 9,
-  },
-  satellite2010: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2010-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2010-01-17",
-    maxzoom: 9,
-  },
-  satellite2020: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2020-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2020-01-17",
-    maxzoom: 9,
-  },
-  satellite2025: {
-    type: "raster",
-    tiles: [
-      "https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/MODIS_Terra_CorrectedReflectance_TrueColor/default/2025-01-17/GoogleMapsCompatible_Level9/{z}/{y}/{x}.jpg",
-    ],
-    tileSize: 256,
-    // NASA MODIS is regional imagery (~250 m), not parcel-level photography.
-    attribution: "© NASA GIBS / MODIS Terra · 2025-01-17",
-    maxzoom: 9,
-  },
+  wayback: waybackSourceDefinition(DEFAULT_WAYBACK_RELEASE),
 };
 
 export const RAJUK_RASTER_SOURCE_DEFINITIONS: Record<MapRasterKey, RasterSourceSpecification> = {

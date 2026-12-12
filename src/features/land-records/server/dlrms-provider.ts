@@ -220,6 +220,26 @@ function sanitizePublicRecord(row: JsonRecord): Record<string, unknown> {
   return sanitizePublicValue(row) as Record<string, unknown>;
 }
 
+function isNetworkFailure(error: unknown): boolean {
+  if (error instanceof DlrmsProviderError) return false;
+  if (error instanceof DOMException && (error.name === "AbortError" || error.name === "TimeoutError")) return false;
+  return error instanceof TypeError || (error instanceof Error && /network|connection|fetch failed|socket/i.test(error.message));
+}
+
+// Divisions, districts and upazilas are reference lists that change rarely.
+// Keep successful responses per isolate so a gateway blip does not break the
+// first step of every land-record form.
+const REFERENCE_TTL_MS = 6 * 60 * 60 * 1000;
+const referenceCache = new Map<string, { data: unknown; expiresAt: number }>();
+
+async function requestReferenceJson(url: string, stage: Stage, signal?: AbortSignal): Promise<unknown> {
+  const hit = referenceCache.get(url);
+  if (hit && hit.expiresAt > Date.now()) return hit.data;
+  const data = await requestJson(url, stage, signal);
+  if (records(data).length > 0) referenceCache.set(url, { data, expiresAt: Date.now() + REFERENCE_TTL_MS });
+  return data;
+}
+
 function query(path: string, params: Record<string, string | number | undefined>): string {
   const url = new URL(`${DLRMS_API_URL}${path}`);
   for (const [key, item] of Object.entries(params)) {
@@ -235,17 +255,30 @@ async function requestJson(
   authRetry = true,
   transientRetry = true,
 ): Promise<unknown> {
-  const activeSession = await publicSession();
-  const response = await fetch(url, {
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-      Authorization: `Bearer ${activeSession.accessToken}`,
-      Origin: DLRMS_ORIGIN,
-      Referer: DLRMS_HOME_URL,
-    },
-    signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
+  let activeSession: PublicSession;
+  let response: Response;
+  try {
+    activeSession = await publicSession();
+    response = await fetch(url, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${activeSession.accessToken}`,
+        Origin: DLRMS_ORIGIN,
+        Referer: DLRMS_HOME_URL,
+      },
+      signal: signal ?? AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    // Workers occasionally fail a subrequest to the government gateway at the
+    // network level ("Network connection lost") within milliseconds. Retry
+    // such a blip once; timeouts, aborts and provider errors are not retried.
+    if (transientRetry && isNetworkFailure(error) && !signal?.aborted) {
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      return requestJson(url, stage, signal, authRetry, false);
+    }
+    throw error;
+  }
 
   if (response.status === 401 && authRetry) {
     await refreshSession(activeSession);
@@ -414,7 +447,7 @@ function normalizeKhatian(row: JsonRecord, fallback: { jlNumberId?: number; mouz
 
 export const dlrmsLandRecordProvider: LandRecordProvider = {
   async listDivisions(signal) {
-    const data = await requestJson(query("/divisions", { ROW_STATUS: 1 }), "divisions", signal);
+    const data = await requestReferenceJson(query("/divisions", { ROW_STATUS: 1 }), "divisions", signal);
     return normalizeRows(records(data), (row) => ({
       ID: numberValue(row, "ID", "id"), NAME: stringValue(row, "NAME", "name"),
       NAME_EN: stringValue(row, "NAME_EN", "nameEn"), BBS_CODE: stringValue(row, "BBS_CODE", "bbsCode"),
@@ -423,7 +456,7 @@ export const dlrmsLandRecordProvider: LandRecordProvider = {
   },
 
   async listDistricts(divisionBbsCode, signal) {
-    const data = await requestJson(query("/districts", { ROW_STATUS: 1 }), "districts", signal);
+    const data = await requestReferenceJson(query("/districts", { ROW_STATUS: 1 }), "districts", signal);
     const rows = records(data).filter((row) => !divisionBbsCode || String(value(row, "DIVISION_BBS_CODE") ?? "") === divisionBbsCode);
     return normalizeRows(rows, (row) => ({
       ID: numberValue(row, "ID", "id"), NAME: stringValue(row, "NAME", "name"),
@@ -434,7 +467,7 @@ export const dlrmsLandRecordProvider: LandRecordProvider = {
   },
 
   async listUpazilas(districtBbsCode, signal) {
-    const data = await requestJson(query("/upazilas", { ROW_STATUS: 1 }), "upazilas", signal);
+    const data = await requestReferenceJson(query("/upazilas", { ROW_STATUS: 1 }), "upazilas", signal);
     const rows = records(data).filter((row) => !districtBbsCode || String(value(row, "DISTRICT_BBS_CODE") ?? "") === districtBbsCode);
     return normalizeRows(rows, (row) => ({
       ID: numberValue(row, "ID", "id"), NAME: stringValue(row, "NAME", "name"),

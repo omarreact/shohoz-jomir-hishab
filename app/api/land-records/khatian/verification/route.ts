@@ -1,7 +1,6 @@
 import { createHash, randomUUID } from "node:crypto";
-import { FieldValue } from "firebase-admin/firestore";
 import { z } from "zod";
-import { collections, isFirebaseAdminReady } from "@/src/modules/database/firebaseAdmin";
+import { createDocumentWithId } from "@/src/modules/database/serverRead";
 import { protectPublicVerificationWrite } from "@/src/modules/security/publicVerificationSecurity";
 import { normalizeReportText } from "@/src/features/land-records/reports/mouza-porcha-report";
 
@@ -26,12 +25,6 @@ export async function POST(request: Request) {
   const securityError = await protectPublicVerificationWrite(request, "khatian");
   if (securityError) return securityError;
 
-  if (!isFirebaseAdminReady()) {
-    return Response.json(
-      { error: "LandBD verification service is unavailable." },
-      { status: 503 },
-    );
-  }
 
   try {
     const input = requestSchema.parse(await request.json());
@@ -56,16 +49,18 @@ export async function POST(request: Request) {
       .update(JSON.stringify(normalized))
       .digest("hex");
 
-    await collections.reportVerifications.doc(reportId).create({
+    const stored = await createDocumentWithId("reportVerifications", reportId, {
       reportId,
       documentType: "KHATIAN_VIEW",
       generatedAt,
-      createdAt: FieldValue.serverTimestamp(),
       ...normalized,
       payloadHash,
       source: "DLRMS_PUBLIC_RECORD",
       governmentCertified: false,
     });
+    if (stored === "unavailable") {
+      return Response.json({ error: "LandBD verification service is unavailable." }, { status: 503 });
+    }
 
     return Response.json({
       reportId,

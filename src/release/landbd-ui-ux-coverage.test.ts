@@ -6,7 +6,7 @@ describe("LandBD edge-to-edge UI coverage", () => {
     for (const route of ["khatiyan", "land-measurement", "faraez", "dlrms-khatian", "mouza-khatian-book", "mouza-dag-report", "porcha", "contact"]) {
       expect(fs.existsSync(path.join(process.cwd(), "app/(public)", route, "page.tsx"))).toBe(true);
     }
-    for (const route of ["geospatial-map", "mouza-map", "rajuk-test"]) {
+    for (const route of ["geospatial-map", "mouza-map", "orthophoto", "rajuk-test"]) {
       expect(fs.existsSync(path.join(process.cwd(), "app/(immersive)", route, "page.tsx"))).toBe(true);
     }
   });

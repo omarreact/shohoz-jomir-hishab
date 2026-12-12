@@ -7,17 +7,13 @@ type Config = {
   };
 };
 
+// Cloudflare Workers (landbd-app) is the production host. Vercel Git
+// deployments are switched off for every branch, including main.
 describe("Vercel deployment safety gate for LandBD", () => {
   const config = JSON.parse(readFileSync(join(process.cwd(), "vercel.json"), "utf8")) as Config;
   const rules = config.git?.deploymentEnabled;
 
-  test("production branch is disabled after owner-approved Cloudflare cutover", () => {
-    expect(typeof rules).toBe("object");
-    expect((rules as Record<string, boolean>).main).toBe(false);
-    expect((rules as Record<string, boolean>)["*"]).toBe(false);
-  });
-
-  test("all Vercel Git deployments remain disabled", () => {
+  test("Vercel Git deployments are disabled for every branch (Cloudflare is primary)", () => {
     expect(rules).toEqual({
       "*": false,
       main: false,

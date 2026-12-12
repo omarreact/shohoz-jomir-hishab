@@ -1,30 +1,24 @@
-import MobilePageIntro from "@/src/shared/components/MobilePageIntro";
+import type { Metadata } from "next";
 import ServicePaywallGate from "@/src/components/services/ServicePaywallGate";
-import LatestBlogs from "@/src/shared/components/LatestBlogs";
-import HeroBanner from "@/src/shared/ui/HeroBanner";
 import LandMeasurementCalculator from "@/src/features/land-measurement/components/LandMeasurementCalculator";
+import ToolPageHeader, { ToolPageShell } from "@/src/shared/components/page/ToolPageHeader";
+
+export const metadata: Metadata = {
+  title: "জমি পরিমাপ ক্যালকুলেটর — শতাংশ, কাঠা, বিঘা, একর | LandBD",
+  description: "জমির আকৃতি বেছে বাহুর ফুট-ইঞ্চি দিন; ক্ষেত্রফল শতাংশ, কাঠা, বিঘা, একর ও বর্গফুটে একসাথে দেখুন।",
+};
 
 export default function LandMeasurementPage() {
   return (
     <ServicePaywallGate serviceId="land-area">
-      <MobilePageIntro eyebrow="জমির হিসাব" title="জমি পরিমাপ" description="জমির আকৃতি ও পরিমাপ দিন। ফলাফল শতাংশ, কাঠা, একর এবং বর্গফুটে দেখুন।" />
-      <div className="hidden md:block"><HeroBanner
-        align="center"
-        badge="ভূমি পরিমাপ"
-        title={
-          <>
-            সহজ ও নির্ভুল <span className="accent-text">জমি পরিমাপ</span>
-          </>
-        }
-        description="জমির আকৃতি বেছে নিয়ে বাহু ও কর্ণের মাপ লিখুন। ক্ষেত্রফল, শতাংশ, কাঠা, একর ও বর্গফুটের ফলাফল একই জায়গায় দেখুন।"
-        pattern="none"
-      /></div>
-      <div className="mx-auto max-w-5xl px-3 py-5 sm:px-4 sm:py-10">
+      <ToolPageShell>
+        <ToolPageHeader
+          eyebrow="জমির হিসাব"
+          title="জমি পরিমাপ"
+          description="জমির আকৃতি বেছে বাহুর মাপ দিন — ক্ষেত্রফল শতাংশ, কাঠা, বিঘা, একর ও বর্গফুটে একসাথে দেখুন।"
+        />
         <LandMeasurementCalculator />
-        <div className="mt-10 hidden md:block">
-          <LatestBlogs />
-        </div>
-      </div>
+      </ToolPageShell>
     </ServicePaywallGate>
   );
 }

@@ -8,6 +8,20 @@ import { isStaffRole } from "@/src/modules/auth/roles";
 import { FEATURE_ROUTES, FEATURE_LABELS } from "@/src/shared/config/feature-routes";
 import { NAV_SECTIONS, isFeatureRouteActive } from "@/src/shared/config/navigation";
 
+/** Mobile header titles for the map pages, matching each page's own <title> (without " | LandBD").
+ * /geospatial-map uses a shorter title so it fits the phone header bar. */
+export const MAP_PAGE_MOBILE_TITLES: ReadonlyArray<readonly [route: string, title: string]> = [
+  ["/geospatial-map", "জিআইএস ম্যাপ"],
+  ["/mouza-map", "মৌজা ম্যাপ: প্রিভিউ ও ডাউনলোড"],
+  ["/orthophoto", "অর্থোফটো ও জরিপ চিত্র"],
+  ["/rajuk-test", "রাজউক প্লট যাচাই"],
+];
+
+export function mapPageMobileTitle(pathname: string): string | null {
+  const match = MAP_PAGE_MOBILE_TITLES.find(([route]) => pathname === route || pathname.startsWith(`${route}/`));
+  return match ? match[1] : null;
+}
+
 /** Native-style mobile app bar. Normal-flow except the full-screen GIS workspace. */
 export default function MobileAppHeader() {
   const pathname = usePathname() || "/";
@@ -15,11 +29,11 @@ export default function MobileAppHeader() {
   const onMap = pathname.startsWith("/geospatial-map") || pathname.startsWith("/lios-map");
   const activeKey = NAV_SECTIONS.flatMap((section) => section.keys)
     .find((key) => isFeatureRouteActive(pathname, FEATURE_ROUTES[key]));
-  const title = pathname === "/"
+  const title = mapPageMobileTitle(pathname) ?? (pathname === "/"
     ? "LandBD"
     : pathname === FEATURE_ROUTES.allServices
       ? "সকল সেবা"
-      : (activeKey ? FEATURE_LABELS[activeKey].bn : "LandBD");
+      : (activeKey ? FEATURE_LABELS[activeKey].bn : "LandBD"));
   const accountHref = isLoggedIn && isStaffRole(user?.role)
     ? FEATURE_ROUTES.admin
     : isLoggedIn ? FEATURE_ROUTES.home : FEATURE_ROUTES.login;
@@ -34,7 +48,7 @@ export default function MobileAppHeader() {
       <div className="mx-auto flex h-[4.25rem] max-w-[1600px] items-center gap-2.5 px-3 sm:px-4">
         <Link
           href="/"
-          aria-label="LandBD হোম"
+          aria-label="ল্যান্ডবিডি হোম"
           className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-[var(--brand-gold)] text-[var(--primary-foreground)] no-underline shadow-sm"
         >
           {onMap ? <MapPinned size={21} /> : <Home size={21} />}

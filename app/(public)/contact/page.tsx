@@ -1,25 +1,22 @@
 import Link from "next/link";
 import { Mail, MapPin, MessageCircle } from "lucide-react";
-import HeroBanner from "@/src/shared/ui/HeroBanner";
+import ToolPageHeader from "@/src/shared/components/page/ToolPageHeader";
 import { SITE_CONFIG } from "@/src/shared/config/site";
 import { FEATURE_ROUTES } from "@/src/shared/config/feature-routes";
 
 export default function ContactPage() {
   return (
     <>
-      <HeroBanner
-        align="center"
-        badge="যোগাযোগ"
-        title={
-          <>
-            আমাদের সাথে <span className="text-[var(--primary)]">যোগাযোগ করুন</span>
-          </>
-        }
-        description={`${SITE_CONFIG.name} সেবা, মানচিত্র বা ব্লগ সম্পর্কে প্রশ্ন থাকলে নিচের মাধ্যমে জানান।`}
-        pattern="none"
-      />
+      <div className="mx-auto w-full max-w-3xl px-3 pt-4 sm:px-6">
+        <ToolPageHeader
+          eyebrow="সহায়তা"
+          title="যোগাযোগ করুন"
+          description={`${SITE_CONFIG.name} সেবা, মানচিত্র বা ব্লগ সম্পর্কে প্রশ্ন থাকলে নিচের মাধ্যমে জানান।`}
+          backHref={null}
+        />
+      </div>
 
-      <div className="landbd-service-workspace max-w-3xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+      <div className="landbd-service-workspace max-w-3xl mx-auto px-3 pb-12 pt-1 sm:px-6">
         <div className="grid gap-6 sm:grid-cols-2">
           <a
             href={`mailto:${SITE_CONFIG.contactEmail}`}
@@ -33,7 +30,7 @@ export default function ContactPage() {
             <MessageCircle className="text-[var(--primary)] mb-3" size={28} />
             <h2 className="text-lg font-bold text-[var(--foreground)] mb-1">সেবা সহায়তা</h2>
             <p className="text-sm text-[var(--muted-foreground)] m-0">
-              খতিয়ান, ফারায়েজ বা মানচিত্র টুল ব্যবহারের প্রশ্ন — FAQ ও ব্লগ দেখুন।
+              খতিয়ান, ফারায়েজ বা মানচিত্র টুল ব্যবহারের প্রশ্ন — প্রশ্নোত্তর ও ব্লগ দেখুন।
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               <Link

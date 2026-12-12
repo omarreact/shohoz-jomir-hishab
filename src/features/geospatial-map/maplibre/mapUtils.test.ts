@@ -1,6 +1,6 @@
 import type { FeatureCollection, Geometry } from "geojson";
 import type { RajukPlotFeature } from "@/src/types/rajuk-runtime";
-import { featuresToFc, isSafeGeoJson, isValidLngLat, sanitizeRajukFeature, sanitizeRajukFeatures } from "./mapUtils";
+import { featuresToFc, isSafeGeoJson, isValidLngLat, sanitizeRajukFeature, sanitizeRajukFeatures, updateSourceData } from "./mapUtils";
 
 function feature(rings: number[][][]): RajukPlotFeature {
   return {
@@ -108,5 +108,25 @@ describe("sanitizeRajukFeatures pipeline", () => {
     const fc = featuresToFc(cleaned);
     expect(isSafeGeoJson(fc)).toBe(true);
     expect(fc.features).toHaveLength(2);
+  });
+});
+
+describe("updateSourceData", () => {
+  const fc: FeatureCollection<Geometry> = { type: "FeatureCollection", features: [] };
+
+  it("still updates a geojson source while tiles are loading (isStyleLoaded() === false)", () => {
+    const setData = jest.fn();
+    const map = {
+      isStyleLoaded: () => false,
+      getSource: () => ({ type: "geojson", setData }),
+    };
+    expect(updateSourceData(map as never, "vector-rs-boundary", fc)).toBe(true);
+    expect(setData).toHaveBeenCalledWith(fc);
+  });
+
+  it("returns false for a missing or non-geojson source", () => {
+    expect(updateSourceData({ getSource: () => undefined } as never, "x", fc)).toBe(false);
+    expect(updateSourceData({ getSource: () => ({ type: "raster" }) } as never, "x", fc)).toBe(false);
+    expect(updateSourceData({ getSource: () => { throw new Error("no style"); } } as never, "x", fc)).toBe(false);
   });
 });

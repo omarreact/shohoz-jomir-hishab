@@ -55,3 +55,12 @@ describe("Bangla UI localization", () => {
     })).toContain("২০২৬");
   });
 });
+describe("translateUiText keeps domain names intact", () => {
+  it("does not translate words inside a domain", () => {
+    expect(translateUiText("ভূমি অফিস / land.gov.bd ব্যবহার করুন")).toBe("ভূমি অফিস / land.gov.bd ব্যবহার করুন");
+    expect(translateUiText("landbd.pincodeit.com/blog")).toBe("landbd.pincodeit.com/blog");
+  });
+  it("still localises the brand and digits in prose", () => {
+    expect(translateUiText("LandBD 2026")).toBe("ল্যান্ডবিডি ২০২৬");
+  });
+});

@@ -3,6 +3,14 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Nikosh used to be bundled from app/public/fonts, but the shipped file failed
+   browser font sanitising (OTS "name" table) on every page and its licence does
+   not allow a repaired copy. --font-nikosh is kept as a compatibility alias for
+   report/PDF styles and now resolves to the Kalpurush + system Bengali stack. */
+:root {
+  --font-nikosh: "Kalpurush", "Noto Sans Bengali", "Nirmala UI", "Vrinda", "Bangla Sangam MN";
+}
+
 @theme {
   --color-bd-green: var(--primary);
   --color-bd-red: #ef4444;
@@ -111,6 +119,13 @@
   /* Enforce the script-aware application font contract on route UI. */
   body :is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
     font-family: var(--font-heading) !important;
+  }
+
+  /* Generated Bengali land-record documents are the intentional exception to
+     the application heading stack. Keep this next to the global heading rule
+     so CSS ordering cannot send report h1/h2 text back to Segoe UI/Arial. */
+  body #mouza-porcha-report :is(h1, h2, h3, h4, h5, h6, [role="heading"]) {
+    font-family: var(--font-report) !important;
   }
   body :not(#landbd-font-policy):not(h1):not(h2):not(h3):not(h4):not(h5):not(h6):not([role="heading"]) {
     font-family: inherit !important;

@@ -10,6 +10,7 @@ import { isPrivateSearchPath } from "@/src/lib/search-indexing-config";
 import { verifyServerAuth, type ServerUser } from "@/src/modules/auth/serverAuth";
 import { getAdminMinimumRole } from "@/src/shared/routing/route-registry";
 import { isAnonymousApiRequest } from "@/src/shared/routing/api-route-registry";
+import { blogPostSlugFromPath, decodeBlogParam, lookupBlogPost } from "@/src/features/blog/server/blogPostLookup";
 import {
   isAdminRole,
   isStaffRole,
@@ -19,6 +20,8 @@ import {
 let publicKeysCache: Record<string, string> | null = null;
 let keysCacheTime = 0;
 
+/** Matches no route, so the router serves app/not-found.tsx with a 404. */
+const MISSING_BLOG_POST_PATH = "/_landbd/missing-blog-post";
 const FIREBASE_KEYS_TTL_MS = 60 * 60 * 1000;
 
 async function getFirebasePublicKeys() {
@@ -481,6 +484,21 @@ export async function proxy(request: NextRequest) {
   // identity and permissions authoritatively, avoiding duplicate SDK calls here.
   if (pathname.startsWith("/api/") && !isAnonymousApiRequest(pathname, request.method) && !rawToken) {
     return unauthorizedApiResponse(requestId, securityHeaders);
+  }
+
+  // A missing blog post must be a real 404. The page itself renders inside the
+  // root loading.tsx Suspense boundary, so its notFound() can only show the
+  // not-found UI after a 200 has been streamed. Rewriting to a path no route
+  // matches makes the router answer with the not-found page and a 404 status.
+  const blogSlug = request.method === "GET" || request.method === "HEAD" ? blogPostSlugFromPath(pathname) : null;
+  if (blogSlug !== null) {
+    const post = await lookupBlogPost(decodeBlogParam(blogSlug));
+    if (post.state === "missing") {
+      return NextResponse.rewrite(new URL(MISSING_BLOG_POST_PATH, request.url), {
+        request: { headers: requestHeaders },
+        headers: { ...securityHeaders, "X-Robots-Tag": "noindex, nofollow, noarchive" },
+      });
+    }
   }
 
   return NextResponse.next({

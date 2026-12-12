@@ -21,12 +21,12 @@ export type StaticBlogPost = {
 };
 
 const COVERS = [
-  "https://images.unsplash.com/photo-1500382017468-9049fed747ef?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1464082354059-27db6ce50048?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1560518883-ce09059eeffa?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1582407947309-af98d55d4f70?q=80&w=1200&auto=format&fit=crop",
-  "https://images.unsplash.com/photo-1449844908441-8829872d2607?q=80&w=1200&auto=format&fit=crop",
+  "/blog/covers/cover-field-sunset.webp",
+  "/blog/covers/cover-brick-house.webp",
+  "/blog/covers/cover-house-keys.webp",
+  "/blog/covers/cover-city-towers.webp",
+  "/blog/covers/default-cover.webp",
+  "/blog/covers/cover-village-houses.webp",
 ];
 
 function cover(i: number) {

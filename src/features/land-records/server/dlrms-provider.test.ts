@@ -266,4 +266,40 @@ describe("DLRMS public land-record provider", () => {
     expect(page.items[0].LANDBD_MIRROR_ENRICHMENT).toBeUndefined();
   });
 
+  it("retries a network-level gateway failure once and caches reference lists", async () => {
+    let divisionCalls = 0;
+    global.fetch = jest.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "https://dlrms.land.gov.bd/") {
+        return new Response("<!doctype html>", { status: 200, headers: { "set-cookie": "dlrms_app_token=public-token; path=/" } });
+      }
+      if (url.includes("/divisions")) {
+        divisionCalls++;
+        if (divisionCalls === 1) throw new TypeError("Network connection lost.");
+        return Response.json({ data: [{ ID: 3, NAME: "ঢাকা", NAME_EN: "Dhaka", BBS_CODE: "30", ROW_STATUS: 1 }] });
+      }
+      throw new Error(`Unexpected URL: ${url}`);
+    }) as typeof fetch;
+
+    const { dlrmsLandRecordProvider: provider } = await import("./dlrms-provider");
+    await expect(provider.listDivisions()).resolves.toEqual([{ ID: 3, NAME: "ঢাকা", NAME_EN: "Dhaka", BBS_CODE: "30", ROW_STATUS: 1 }]);
+    await provider.listDivisions();
+    expect(divisionCalls).toBe(2);
+  });
+
+  it("does not retry a timeout", async () => {
+    let calls = 0;
+    global.fetch = jest.fn(async (input: string | URL | Request) => {
+      const url = String(input);
+      if (url === "https://dlrms.land.gov.bd/") {
+        return new Response("<!doctype html>", { status: 200, headers: { "set-cookie": "dlrms_app_token=public-token; path=/" } });
+      }
+      calls++;
+      throw new DOMException("timed out", "TimeoutError");
+    }) as typeof fetch;
+
+    const { dlrmsLandRecordProvider: provider } = await import("./dlrms-provider");
+    await expect(provider.listDivisions()).rejects.toMatchObject({ name: "TimeoutError" });
+    expect(calls).toBe(1);
+  });
 });
