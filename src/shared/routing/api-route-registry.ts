@@ -53,6 +53,7 @@ export const API_ROUTE_POLICIES: readonly ApiRoutePolicy[] = [
   { path: "/api/cadastral/assets/[assetId]", get: "public", mutate: "public" },
   { path: "/api/dncc-directory", get: "public", mutate: "public" },
   { path: "/api/health", get: "public", mutate: "public" },
+  { path: "/api/health/db", get: "public", mutate: "public" },
   { path: "/api/security/lockout", get: "public", mutate: "public" },
   { path: "/api/land-records/dag-map-area", get: "public", mutate: "public" },
   { path: "/api/land-records/dag-map-areas", get: "public", mutate: "public" },

@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import { NextRequest,NextResponse } from "next/server";
 import { z } from "zod";
 import { verifyAdminAuth } from "@/src/modules/auth/serverAuth";
@@ -23,6 +24,7 @@ export async function PUT(req:NextRequest){
  if(data.discountBdt!==null&&data.discountBdt>data.priceBdt)return NextResponse.json({error:"ছাড় মূল্যের চেয়ে বেশি হতে পারে না"},{status:400});
  if(data.paid&&(data.priceBdt<10||data.priceBdt>500000||(data.discountBdt!==null&&data.discountBdt<10)))return NextResponse.json({error:"PinPay পেইড সেবার মূল্য ও ছাড়ের পরিমাণ ১০–৫,০০,০০০ টাকার মধ্যে হতে হবে"},{status:400});
  await db.collection("landbdServicePricing").doc(data.id).set({...data,updatedAt:new Date().toISOString(),updatedBy:actor.id},{merge:true});
+ await resyncToD1("landbdServicePricing/"+data.id);
  return NextResponse.json({ok:true});
  }catch{return NextResponse.json({error:"সংরক্ষণ ব্যর্থ"},{status:500});}
 }

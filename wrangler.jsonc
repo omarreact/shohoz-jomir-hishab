@@ -40,6 +40,12 @@
       "binding": "NEXT_TAG_CACHE_D1",
       "database_name": "landbd-next-tags",
       "database_id": "71c651eb-6f52-4b92-ab9e-457145992d30"
+    },
+    {
+      "binding": "LANDBD_DB",
+      "database_name": "landbd-app-db",
+      "database_id": "fe2d72e8-8b84-463a-ba41-df25a9f6b9c7",
+      "migrations_dir": "migrations/d1"
     }
   ],
   "services": [

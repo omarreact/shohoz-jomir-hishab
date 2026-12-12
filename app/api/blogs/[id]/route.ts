@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyAdminAuth, verifyStaffAuth } from "@/src/modules/auth/serverAuth";
@@ -178,6 +179,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     const docSnap = await docRef.get();
     if (!docSnap.exists) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
     await docRef.update(data);
+    await resyncToD1("blogs/" + id);
     const updatedDoc = await docRef.get();
     const updatedDocData = updatedDoc.data() as any;
     const blog = cleanBlog({
@@ -218,6 +220,7 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
     const docSnap = await docRef.get();
     if (!docSnap.exists) return NextResponse.json({ success: false, message: "Not found" }, { status: 404 });
     await docRef.delete();
+    await resyncToD1("blogs/" + id);
     revalidatePath("/", "layout");
     revalidatePath("/blog", "page");
     await recordAdminAudit(_req, actor, "blog.delete", "blog", id, {

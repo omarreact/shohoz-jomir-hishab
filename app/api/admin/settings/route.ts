@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import { NextRequest, NextResponse } from "next/server";
 import { z } from "zod";
 
@@ -173,6 +174,7 @@ export async function POST(req: NextRequest) {
       );
     }
     await batch.commit();
+    await resyncToD1(...entries.map(([key]) => "siteSettings/" + key));
     invalidateSiteAccessPolicyCache();
     invalidateSearchIndexingCache();
 
