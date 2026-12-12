@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import { NextRequest, NextResponse } from "next/server";
 import { collections } from "@/src/modules/database/firebaseAdmin";
 import { verifySuperAdminAuth } from "@/src/modules/auth/serverAuth";
@@ -87,6 +88,7 @@ export async function POST(req: NextRequest) {
       },
       { merge: false },
     );
+    await resyncToD1("siteSettings/pageAccess");
     invalidateSiteAccessPolicyCache();
 
     await recordAdminAudit(
