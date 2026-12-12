@@ -4,6 +4,7 @@ on:
     paths:
       - 'scripts/migration/**'
       - 'migrations/cloudflare-stage/**'
+      - 'migrations/d1/**'
       - '.github/workflows/cloudflare-migration-check.yml'
 permissions:
   contents: read
@@ -19,5 +20,7 @@ jobs:
           node-version: 22
       - run: node --check scripts/migration/firebase-readonly-inventory.mjs
       - run: node --check scripts/migration/cms-pilot.mjs
+      - run: node --check scripts/migration/firestore-to-d1.mjs
+      - run: node scripts/migration/firestore-to-d1.mjs
       - run: node --test scripts/migration/cms-pilot-core.test.mjs
       - run: node scripts/migration/cms-pilot.mjs --plan

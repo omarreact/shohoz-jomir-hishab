@@ -113,3 +113,59 @@ Full CI previously failed because Jest picked up Node test files and a legacy
 Vercel test expected the old hosting policy. Updated Jest's migration-directory
 exclusion (dedicated Node CI remains active) and aligned the Vercel guard with
 the owner-approved disabled configuration. Corrected CI results pending.
+
+
+## Phase 4 — application D1 mirror behind a flag (2026-12-12)
+Owner re-authorized the migration on 2026-12-12. The staging-only pieces above
+remain for reference; the Google Sheets CMS pilot was dropped (superseded by the
+Workers Firestore-REST CMS path now on main).
+
+### Resources
+- D1 database **landbd-app-db** (UUID fe2d72e8-8b84-463a-ba41-df25a9f6b9c7, APAC),
+  bound to the production Worker as **LANDBD_DB** (`wrangler.jsonc`).
+- Schema: `migrations/d1/0001_firestore_mirror.sql` (idempotent; applied via the D1 API).
+  `firestore_docs` stores each document's Firestore REST typed `fields` verbatim
+  (lossless) plus a decoded `data_json` copy used only for equality queries.
+- Credentials/private config are never mirrored: `landbdPrivateConfig/*`, `config/*`.
+
+### Flag: `LANDBD_DB_BACKEND` (Worker secret, read per request)
+| value | behaviour |
+|---|---|
+| `firestore` / unset / anything else | exactly the pre-migration behaviour; D1 is never touched |
+| `dual` | Firestore stays primary for every read and write; successful writes are copied to D1 (REST writes directly, Admin-SDK writes for blogs/CMS/settings/services by re-reading the doc). Mirror failures are logged and ignored. |
+| `d1-public` | `dual` + reads of `blogs`, `landbdCmsPages`, `siteSettings`, `landbdServicePricing` come from D1, falling back to Firestore when D1 has no row or errors |
+
+User, auth, session, report-verification, payment/entitlement data is **not** read
+from D1 in any mode yet. Rollback = set the secret to `firestore` (or delete it);
+it takes effect on the next request with no deploy.
+
+`GET /api/health/db` returns `{ backend, d1: bound|unbound|error, mirrored }` (no data).
+
+### Firestore inventory (live, read-only, 2026-12-12)
+Root collections and document counts: adminAuditLog 3, admin_users 4, blogComments 1,
+blogs 1, config 2, dynamic_pages 2, landbdPrivateConfig 1, landbdRateLimits 8,
+landbdServicePricing 1, mapVisitors 11, mapVisits 1139, posts 0 (container only),
+rajuk_discovered_apis 708, reportVerifications 187, siteSettings 9, users 2.
+`landbdCmsPages` has no documents (all CMS pages use built-in defaults).
+
+Code paths (production = Workers, Firestore REST in `firebaseRest.ts`; Admin SDK elsewhere):
+- Public reads: blogs (+blogComments) `/api/blogs*`, `blogPostLookup`; landbdCmsPages `cms-store`;
+  siteSettings `/api/public/settings`, `searchIndexingPolicy`, security/page-access;
+  landbdServicePricing `services-registry`; customPages `/p/[slug]`.
+- Admin writes (Admin SDK): blogs, landbdCmsPages + landbdCmsVersions/*/entries, siteSettings,
+  landbdServicePricing, customPages, users, adminAuditLog.
+- REST writes: mapVisits/mapVisitors, landbdEntitlements, reportVerifications, blogComments
+  (`createDocumentWithId`), landbdPrivateConfig/pinpay.
+- Auth/user: users, sessions, loginHistory, admin_users, landbdRateLimits (+ Firebase Auth itself).
+- Payments (PinPay off): landbdOrders, landbdEntitlements, landbdPinPay*.
+
+### Backfill / parity
+```sh
+node scripts/migration/firestore-to-d1.mjs --export ./private-export     # read-only
+node scripts/migration/firestore-to-d1.mjs --to-sql ./private-export/firestore-export.json ./private-export/backfill.sql
+# apply backfill.sql to landbd-app-db via the D1 API / wrangler d1 execute --remote --file
+node scripts/migration/firestore-to-d1.mjs --parity ./private-export/firestore-export.json ./d1-dump.json
+```
+Upserts never overwrite a row with a newer `update_time`, so backfill can be re-run
+safely while dual-write is on. Never commit the export or dumps.
+

@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import "server-only";
 import { Timestamp } from "firebase-admin/firestore";
 import { db } from "@/src/modules/database/firebaseAdmin";
@@ -35,7 +36,7 @@ export async function writeCmsVersion(params:{
  const ref=db.collection("landbdCmsPages").doc(slug);
  const history=db.collection("landbdCmsVersions").doc(slug).collection("entries");
  const audit=db.collection("adminAuditLog").doc();
- return db.runTransaction(async tx=>{
+ const committed=await db.runTransaction(async tx=>{
   const current=await tx.get(ref);
   const raw=current.data();
   const revision=nextCmsRevision(raw?.revision,expectedRevision);
@@ -65,5 +66,7 @@ export async function writeCmsVersion(params:{
    requestId:null,metadata:{revision,restoredFromRevision:restored},createdAt:Timestamp.now()});
   return revision;
  });
+ await resyncToD1("landbdCmsPages/"+slug);
+ return committed;
 }
 export {CmsRevisionConflict};

@@ -1,3 +1,4 @@
+import { resyncToD1 } from "@/src/modules/database/d1Resync";
 import { NextRequest, NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import { verifyStaffAuth } from "@/src/modules/auth/serverAuth";
@@ -311,6 +312,7 @@ export async function POST(req: NextRequest) {
 
     const ref = await collections.blogs.add(data);
     const doc = await ref.get();
+    await resyncToD1("blogs/" + ref.id);
     const blogData = doc.data() as any;
     const blog = cleanListItem({
       id: doc.id,

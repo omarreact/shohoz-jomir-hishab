@@ -3,6 +3,15 @@ import { resolveFirebaseProjectId } from "@/src/modules/database/firebaseProject
 export { resolveFirebaseProjectId };
 
 import { importPKCS8, SignJWT } from "jose";
+import {
+  d1GetRestDocument,
+  d1QueryRestDocuments,
+  isMirrorablePath,
+  mirrorDelete,
+  mirrorRestDocument,
+  mirrorWritesEnabled,
+  publicReadFromD1,
+} from "@/src/modules/database/d1Mirror";
 
 type FirestoreValue =
   | { nullValue: null }
@@ -216,7 +225,40 @@ export async function getFirestoreDocument(
 export async function adminGetFirestoreDocument(
   path: string,
 ): Promise<Record<string, unknown> | null> {
+  // LANDBD_DB_BACKEND=d1-public: serve public collections from the D1 mirror,
+  // falling back to Firestore when D1 has no row or is unavailable.
+  if (publicReadFromD1(parentCollection(path))) {
+    const mirrored = await d1GetRestDocument(path);
+    if (mirrored) {
+      console.info("[LandBD D1] served", parentCollection(path));
+      return decodeFirestoreDocument(mirrored as FirestoreDocument);
+    }
+  }
   return getFirestoreDocument(path, { allowMissing: true });
+}
+
+function parentCollection(path: string): string {
+  return path.split("/").filter(Boolean).slice(0, -1).join("/");
+}
+
+/**
+ * After a write made through another client (e.g. the Admin SDK), copy the
+ * current Firestore state of a document into the D1 mirror. No-op unless
+ * LANDBD_DB_BACKEND enables mirroring; never throws.
+ */
+export async function resyncDocumentToD1(path: string): Promise<void> {
+  try {
+    if (!mirrorWritesEnabled() || !isMirrorablePath(path) || !hasFirebaseRestAdminCredentials()) return;
+    const response = await firestoreFetch(documentUrl(path));
+    if (response.status === 404) {
+      await mirrorDelete(path);
+      return;
+    }
+    if (!response.ok) return;
+    await mirrorRestDocument((await response.json()) as FirestoreDocument, "resync");
+  } catch (error) {
+    console.warn("[LandBD D1] resync skipped:", error instanceof Error ? error.message : "unknown");
+  }
 }
 
 type QueryFilter =
@@ -227,6 +269,15 @@ export async function adminQueryFirestore(
   filters: QueryFilter[] = [],
   limit?: number,
 ): Promise<Record<string, unknown>[]> {
+  if (publicReadFromD1(collectionId)) {
+    const mirrored = await d1QueryRestDocuments(collectionId, filters, limit);
+    if (mirrored) {
+      console.info("[LandBD D1] served query", collectionId);
+      return mirrored
+        .map((doc) => decodeFirestoreDocument(doc as FirestoreDocument))
+        .filter((row): row is Record<string, unknown> => Boolean(row));
+    }
+  }
   const structuredQuery: Record<string, unknown> = {
     from: [{ collectionId }],
   };
@@ -284,6 +335,9 @@ export async function adminCreateFirestoreDocument(
     body: JSON.stringify({ fields: encodeFields(data) }),
   });
   if (!response.ok) throw new Error(`Firestore document create failed (${response.status})`);
+  if (mirrorWritesEnabled()) {
+    await mirrorRestDocument((await response.json().catch(() => null)) as FirestoreDocument | null);
+  }
   return documentId;
 }
 
@@ -304,6 +358,9 @@ export async function adminSetFirestoreDocument(
     throw new Error("Firestore optimistic concurrency conflict");
   }
   if (!response.ok) throw new Error(`Firestore document write failed (${response.status})`);
+  if (mirrorWritesEnabled()) {
+    await mirrorRestDocument((await response.json().catch(() => null)) as FirestoreDocument | null);
+  }
 }
 
 export function stripFirestoreMetadata(
