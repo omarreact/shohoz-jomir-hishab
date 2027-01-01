@@ -66,6 +66,16 @@ export const LAND_SERVICES: readonly LandService[] = [
     highlights: ["ম্যাপে প্লট হাইলাইট", "মালিক, হিস্যা ও শ্রেণি", "QR সহ পিডিএফ"],
   },
   {
+    id: "purbachal-plots",
+    label: "পূর্বাচল প্লট খুঁজুন",
+    englishLabel: "RAJUK Purbachal Plot Finder",
+    href: FEATURE_ROUTES.purbachalPlots,
+    category: "খতিয়ান",
+    summary: "রাজউকের পূর্বাচল প্লট খুঁজুন প্লট নম্বর, নাম, দাগ বা দলিল নম্বর দিয়ে।",
+    description: "রাজউকের প্রকাশিত প্লট তালিকা থেকে প্লটের নাম, জমির পরিমাণ, দলিল নম্বর ও আর এস দাগ দেখুন এবং সরকারি সাইটে যাচাই করুন।",
+    highlights: ["২৮টি সেক্টরের প্লট", "বাংলা বা ইংরেজি নামে অনুসন্ধান", "দাগ থেকে খতিয়ান"],
+  },
+  {
     id: "survey-khatian",
     label: "সার্ভে খতিয়ান",
     englishLabel: "Survey Khatian",

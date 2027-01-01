@@ -3,7 +3,7 @@ import { toBanglaDigits } from "@/src/shared/i18n/bangla";
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { ArrowRight, BookOpen, Calculator, ChevronRight, Download, FileSearch, FileText, LandPlot, LayoutGrid, MapPinned, Ruler, Scale, Search, ShieldCheck, type LucideIcon } from "lucide-react";
+import { ArrowRight, BookOpen, Building2, Calculator, ChevronRight, Download, FileSearch, FileText, LandPlot, LayoutGrid, MapPinned, Ruler, Scale, Search, ShieldCheck, type LucideIcon } from "lucide-react";
 import { LAND_SERVICES } from "@/src/shared/config/service-catalog";
 import { useAuth } from "@/src/modules/auth/hooks/useAuth";
 import { isStaffRole } from "@/src/modules/auth/roles";
@@ -14,6 +14,7 @@ const SERVICE_ICONS: Record<string, LucideIcon> = {
   faraez: Scale,
   "dlrms-khatian": FileSearch,
   "plot-profile": LandPlot,
+  "purbachal-plots": Building2,
   "mouza-khatian-book": BookOpen,
   porcha: FileText,
   "geospatial-map": MapPinned,
