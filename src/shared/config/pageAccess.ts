@@ -73,6 +73,13 @@ export const PAGE_ACCESS_PAGES: readonly PageAccessDefinition[] = [
     defaultAccess: "public",
   },
   {
+    id: "/purbachal-plots",
+    name: "পূর্বাচল প্লট",
+    description: "রাজউকের পূর্বাচল প্লট তালিকা থেকে প্লট, নাম, আর এস দাগ ও দলিল নম্বর দিয়ে অনুসন্ধান।",
+    category: "খতিয়ান ও রেকর্ড",
+    defaultAccess: "public",
+  },
+  {
     id: "/survey-khatian",
     name: "সার্ভে খতিয়ান (পুরনো লিংক)",
     description: "/dlrms-khatian-এ রিডাইরেক্ট হওয়া পুরনো সার্ভে খতিয়ান রুট।",

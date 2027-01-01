@@ -44,6 +44,7 @@ describe("LandBD single-PR release integrity", () => {
     "/",
     "/dlrms-khatian",
     "/plot-profile",
+    "/purbachal-plots",
     "/mouza-khatian-book",
     "/mouza-dag-report",
     "/geospatial-map",
@@ -55,9 +56,9 @@ describe("LandBD single-PR release integrity", () => {
     "/admin/orders",
   ];
 
-  it("contains the expected 53 page routes and none of the 13 retired pages", () => {
+  it("contains the expected 54 page routes and none of the 13 retired pages", () => {
     expect(new Set(routes).size).toBe(routes.length);
-    expect(routes).toHaveLength(53);
+    expect(routes).toHaveLength(54);
     for (const route of removed) expect(routes).not.toContain(route);
     for (const route of retained) expect(routes).toContain(route);
   });

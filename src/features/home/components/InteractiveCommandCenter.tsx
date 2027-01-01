@@ -6,6 +6,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowUpRight,
   BookOpen,
+  Building2,
   Download,
   FileSearch,
   FileText,
@@ -35,6 +36,14 @@ const ACTIONS: Action[] = [
     href: FEATURE_ROUTES.dlrmsKhatian,
     icon: FileSearch,
     keywords: "dlrms khatian khatiyan record খতিয়ান রেকর্ড",
+  },
+  {
+    label: "পূর্বাচল প্লট খুঁজুন",
+    description: "রাজউকের প্লট নম্বর, নাম, দাগ বা দলিল নম্বর দিয়ে",
+    group: "রেকর্ড",
+    href: FEATURE_ROUTES.purbachalPlots,
+    icon: Building2,
+    keywords: "rajuk purbachal plot sector road রাজউক পূর্বাচল প্লট সেক্টর রোড",
   },
   {
     label: "খতিয়ান হিসাব",

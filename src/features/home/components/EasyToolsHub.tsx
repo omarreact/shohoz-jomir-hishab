@@ -4,6 +4,7 @@ import Link from "next/link";
 import {
   ArrowRight,
   BookOpen,
+  Building2,
   Calculator,
   ChevronRight,
   FileSearch,
@@ -27,6 +28,7 @@ const SERVICE_ICONS: Record<string, LucideIcon> = {
   faraez: Scale,
   "dlrms-khatian": FileSearch,
   "plot-profile": LandPlot,
+  "purbachal-plots": Building2,
   "mouza-khatian-book": ScrollText,
   porcha: FileText,
   "geospatial-map": MapPinned,
